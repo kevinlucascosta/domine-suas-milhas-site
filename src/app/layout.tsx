@@ -22,6 +22,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <head>
+        <meta
+          name="google-site-verification"
+          content="RgqYbCKDkH_yMOB8h9sw4Pkm85u0Q-NdJ-bjTzJ6tJk"
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
