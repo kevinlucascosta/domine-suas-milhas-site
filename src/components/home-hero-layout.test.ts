@@ -85,20 +85,13 @@ test("constrains the stamp card only at the mobile breakpoint", () => {
   assert.match(homeMotionStyles, /max-height:\s*262px/);
 });
 
-test("hides the scrollbar only while the Home route is mounted", () => {
-  const homeMotionStyles = readFileSync(
-    join(process.cwd(), "src", "components", "home-motion.module.css"),
-    "utf8",
-  );
-
+test("keeps the Home scrollbar toggle paired with the global scrollbar rule", () => {
   assert.match(componentSource, /classList\.add\("home-scrollbar-hidden"\)/);
   assert.match(
     componentSource,
     /classList\.remove\("home-scrollbar-hidden"\)/,
   );
-  assert.match(homeMotionStyles, /html\.home-scrollbar-hidden/);
-  assert.match(homeMotionStyles, /scrollbar-width:\s*none/);
-  assert.match(homeMotionStyles, /::-webkit-scrollbar/);
+  assert.match(globalStyles, /html::-webkit-scrollbar, body::-webkit-scrollbar/);
 });
 
 test("offers a Home-only control to return smoothly to the top after scrolling", () => {
