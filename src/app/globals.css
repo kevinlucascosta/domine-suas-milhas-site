@@ -77,6 +77,7 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .theme-toggle-track { fill: #83CBD8; }
 .theme-toggle-sun { fill: #F8E664; }
 .theme-toggle-sun-core { fill: #FCF4B9; }
+.theme-toggle-moon { opacity: 0; fill: #CCE6EE; }
 .theme-toggle-cloud { fill: #FFFFFF; }
 .theme-toggle-button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 20px; }
 .notification-button { position: relative; }
@@ -690,6 +691,40 @@ button, input, select { font-family: Inter, Manrope, Arial, Helvetica, sans-seri
 
 @media (max-width: 520px) {
   .float-card { scale: .86; }
+}
+
+/* Tema escuro persistente, aplicado sem alterar a estrutura das páginas. */
+html[data-theme="dark"] { color-scheme: dark; background: #111827; }
+html[data-theme="dark"], html[data-theme="dark"] body { background: #111827; color: #F3F4F6; }
+html[data-theme="dark"] .top-header, html[data-theme="dark"] .bottom-nav { background: #172033; border-color: #334155; }
+html[data-theme="dark"] .brand, html[data-theme="dark"] .brand strong, html[data-theme="dark"] .brand em,
+html[data-theme="dark"] .slide-heading h1, html[data-theme="dark"] .dashboard-greeting h3,
+html[data-theme="dark"] .stat-card strong, html[data-theme="dark"] .lesson-info h4,
+html[data-theme="dark"] .side-heading h4, html[data-theme="dark"] .course-tip b { color: #F3F4F6; }
+html[data-theme="dark"] .language-trigger, html[data-theme="dark"] .language-menu,
+html[data-theme="dark"] .language-option, html[data-theme="dark"] .card-surface,
+html[data-theme="dark"] .stat-card, html[data-theme="dark"] .module-row,
+html[data-theme="dark"] .mission-card, html[data-theme="dark"] .streak-banner,
+html[data-theme="dark"] .course-coming-soon, html[data-theme="dark"] .certificate-paper,
+html[data-theme="dark"] .search-box, html[data-theme="dark"] .compare-filter button,
+html[data-theme="dark"] .field-label input, html[data-theme="dark"] .field-label select,
+html[data-theme="dark"] .input-with-icon { background: #1F2937; border-color: #475569; color: #F3F4F6; }
+html[data-theme="dark"] .cover-layout, html[data-theme="dark"] .welcome-layout,
+html[data-theme="dark"] .finish-layout, html[data-theme="dark"] .progress-hero,
+html[data-theme="dark"] .certificate-panel, html[data-theme="dark"] .settings-nav { background: #1B2738; border-color: #475569; }
+html[data-theme="dark"] .slide-heading p, html[data-theme="dark"] .cover-subtitle,
+html[data-theme="dark"] .course-progress-number span, html[data-theme="dark"] .course-bar > span,
+html[data-theme="dark"] .mission-card p, html[data-theme="dark"] .lesson-content p,
+html[data-theme="dark"] .profile-language-list small { color: #B6C2D1; }
+html[data-theme="dark"] .progress-track, html[data-theme="dark"] .progress-hero .progress-track { background: #475569; }
+html[data-theme="dark"] .progress-track span, html[data-theme="dark"] .progress-hero .progress-track span { background: #D4A64A; }
+html[data-theme="dark"] .theme-toggle-track { fill: #2B4360; }
+html[data-theme="dark"] .theme-toggle-sun, html[data-theme="dark"] .theme-toggle-cloud { opacity: 0; }
+html[data-theme="dark"] .theme-toggle-moon { opacity: 1; fill: #CCE6EE; }
+html[data-theme="dark"] .theme-toggle-button:focus-visible { outline-color: #F8E9BF; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 420ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms; }
 }
 
 @media (prefers-reduced-motion: reduce) {

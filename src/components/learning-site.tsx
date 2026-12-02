@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type TouchEvent,
@@ -158,6 +159,26 @@ function subscribeLanguage(callback: () => void) {
 }
 function serverLanguage(): Lang {
   return "pt-BR";
+}
+type Theme = "light" | "dark";
+function readTheme(): Theme {
+  if (!canPersistPreferences()) return "light";
+  try {
+    return localStorage.getItem("domine-theme") === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("domine-theme-change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("domine-theme-change", callback);
+  };
+}
+function serverTheme(): Theme {
+  return "light";
 }
 function subscribeScrollPosition(callback: () => void) {
   window.addEventListener("scroll", callback, { passive: true });
@@ -4770,6 +4791,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   );
   const [sessionLanguage, setSessionLanguage] = useState<Lang | null>(null);
   const language = sessionLanguage ?? storedLanguage;
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, serverTheme);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -4891,6 +4913,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     null,
   );
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
   useEffect(() => {
     if (slide !== 2) return;
     if (new URLSearchParams(window.location.search).get("mode") === "login") {
@@ -5840,6 +5865,36 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     notify(translations[code].saved);
   };
 
+  const toggleTheme = (event: MouseEvent<HTMLButtonElement>) => {
+    const nextTheme: Theme = theme === "dark" ? "light" : "dark";
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.detail > 0 ? event.clientX : rect.left + rect.width / 2;
+    const y = event.detail > 0 ? event.clientY : rect.top + rect.height / 2;
+    const applyTheme = () => {
+      try {
+        if (canPersistPreferences()) {
+          localStorage.setItem("domine-theme", nextTheme);
+        }
+      } catch {
+        // A escolha válida nesta sessão não deve impedir a troca visual.
+      }
+      document.documentElement.dataset.theme = nextTheme;
+      window.dispatchEvent(new Event("domine-theme-change"));
+    };
+    if (!document.startViewTransition) {
+      applyTheme();
+      return;
+    }
+    const transition = document.startViewTransition(applyTheme);
+    void transition.ready.then(() => {
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 420, easing: "ease-out", pseudoElement: "::view-transition-new(root)" },
+      );
+    }).catch(() => undefined);
+  };
+
   const toggleFavoriteProgram = (program: string) => {
     setProfileForm((current) => ({
       ...current,
@@ -6511,8 +6566,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <button
             type="button"
             className="theme-toggle-button"
-            aria-label="Alternar tema — disponível em breve"
-            aria-disabled="true"
+            aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
+            aria-pressed={theme === "dark"}
+            onClick={toggleTheme}
           >
             <svg viewBox="0 0 69.667 44" aria-hidden="true">
               <rect className="theme-toggle-track" x="3.5" y="3.5" width="60.667" height="35" rx="17.5" />
@@ -6520,6 +6576,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                 <circle cx="20.5" cy="21.5" r="12" />
                 <circle className="theme-toggle-sun-core" cx="20.5" cy="21.5" r="6" />
               </g>
+              <circle className="theme-toggle-moon" cx="48" cy="21.5" r="12" />
               <path className="theme-toggle-cloud" d="M42 28c-3 0-4-2-2-4 1-2 3-2 4-1 0-3 2-5 5-5 2 0 4 1 5 3 3-1 6 1 6 4 0 2-2 3-4 3Z" />
             </svg>
           </button>
