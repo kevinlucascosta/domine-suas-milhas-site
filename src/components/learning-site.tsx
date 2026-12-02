@@ -162,7 +162,6 @@ function serverLanguage(): Lang {
 }
 type Theme = "light" | "dark";
 function readTheme(): Theme {
-  if (!canPersistPreferences()) return "light";
   try {
     return localStorage.getItem("domine-theme") === "dark" ? "dark" : "light";
   } catch {
@@ -5872,9 +5871,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     const y = event.detail > 0 ? event.clientY : rect.top + rect.height / 2;
     const applyTheme = () => {
       try {
-        if (canPersistPreferences()) {
-          localStorage.setItem("domine-theme", nextTheme);
-        }
+        // Theme is a local UI preference, independent of optional cookie consent.
+        localStorage.setItem("domine-theme", nextTheme);
       } catch {
         // A escolha válida nesta sessão não deve impedir a troca visual.
       }
