@@ -6509,13 +6509,19 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             )}
           </div>
           <button
-            className="icon-button notification-button"
-            aria-label="Notificações"
-            onClick={() => notify("Você não tem novas notificações")}
+            type="button"
+            className="theme-toggle-button"
+            aria-label="Alternar tema — disponível em breve"
+            aria-disabled="true"
           >
-            {" "}
-            <Icon name="bell" size={19} />
-            <span />
+            <svg viewBox="0 0 69.667 44" aria-hidden="true">
+              <rect className="theme-toggle-track" x="3.5" y="3.5" width="60.667" height="35" rx="17.5" />
+              <g className="theme-toggle-sun">
+                <circle cx="20.5" cy="21.5" r="12" />
+                <circle className="theme-toggle-sun-core" cx="20.5" cy="21.5" r="6" />
+              </g>
+              <path className="theme-toggle-cloud" d="M42 28c-3 0-4-2-2-4 1-2 3-2 4-1 0-3 2-5 5-5 2 0 4 1 5 3 3-1 6 1 6 4 0 2-2 3-4 3Z" />
+            </svg>
           </button>
           {authenticatedUser ? (
             <button
