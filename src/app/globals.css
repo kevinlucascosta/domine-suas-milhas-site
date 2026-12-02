@@ -598,6 +598,7 @@ button, input, select { font-family: Inter, Manrope, Arial, Helvetica, sans-seri
 .dashboard-banner strong, .course-progress-card h3, .missions-top h3 { color: #FFFFFF; }
 .course-progress-card::after { z-index: 0; opacity: 1; border-color: rgba(212, 166, 74, .38); box-shadow: 0 0 0 30px rgba(212, 166, 74, .08), 0 0 0 60px rgba(212, 166, 74, .035); }
 .course-progress-card > div { position: relative; z-index: 1; }
+.course-progress-card .course-bar { position: relative; z-index: 2; }
 .course-progress-card .small-label { color: var(--amber-soft); }
 .course-progress-card p { color: #F4F8FC; }
 .course-progress-number strong { color: var(--amber); }
@@ -606,6 +607,10 @@ button, input, select { font-family: Inter, Manrope, Arial, Helvetica, sans-seri
 .week-ring { border-right-color: var(--amber); border-top-color: var(--amber); }
 .week-ring strong { color: var(--amber); }
 .course-progress-number span, .course-bar > span { color: #E2ECF5; }
+.missions-top .progress-track { background: #56616C; border: 1px solid rgba(255, 255, 255, .3); }
+.missions-top .progress-track span { background: var(--amber); }
+.progress-hero .progress-track { background: #A8BAC9; }
+.progress-hero .progress-track span { background: #303030; }
 .course-filter, .filter-button, .module-info small, .module-status, .course-tip { color: #708090; }
 .filter-button.active, .tool-tabs button.active { background: #DDE9F3; color: #303030; }
 .module-row.current .module-status, .status-live, .module-icon.current, .module-icon.open { color: #303030; background: #DDE9F3; }
