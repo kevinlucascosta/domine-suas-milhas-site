@@ -608,6 +608,8 @@ button, input, select { font-family: Inter, Manrope, Arial, Helvetica, sans-seri
 .course-progress-card::after { z-index: 0; opacity: 1; border-color: rgba(212, 166, 74, .38); box-shadow: 0 0 0 30px rgba(212, 166, 74, .08), 0 0 0 60px rgba(212, 166, 74, .035); }
 .course-progress-card > div { position: relative; z-index: 1; }
 .course-progress-card .course-bar { position: relative; z-index: 2; }
+.course-progress-card .course-bar .progress-track { position: relative; z-index: 1; background: #56616C; border: 1px solid rgba(255, 255, 255, .3); isolation: isolate; }
+.course-progress-card .course-bar .progress-track > span { position: relative; z-index: 1; background: var(--amber); }
 .course-progress-card .small-label { color: var(--amber-soft); }
 .course-progress-card p { color: #F4F8FC; }
 .course-progress-number strong { color: var(--amber); }
@@ -710,6 +712,25 @@ html[data-theme="dark"] .course-coming-soon, html[data-theme="dark"] .certificat
 html[data-theme="dark"] .search-box, html[data-theme="dark"] .compare-filter button,
 html[data-theme="dark"] .field-label input, html[data-theme="dark"] .field-label select,
 html[data-theme="dark"] .input-with-icon { background: #1F2937; border-color: #475569; color: #F3F4F6; }
+html[data-theme="dark"] .field-label { background: transparent; color: #E2E8F0; }
+html[data-theme="dark"] .profile-hero,
+html[data-theme="dark"] .profile-avatar-choice,
+html[data-theme="dark"] .avatar-choice { background: #1F2937; border-color: #475569; color: #F3F4F6; }
+html[data-theme="dark"] .profile-hero h3,
+html[data-theme="dark"] .profile-avatar-choice h4,
+html[data-theme="dark"] .avatar-choice b { color: #F8FAFC; }
+html[data-theme="dark"] .profile-hero p,
+html[data-theme="dark"] .profile-avatar-choice p,
+html[data-theme="dark"] .avatar-choice,
+html[data-theme="dark"] .avatar-choice small { color: #CBD5E1; }
+html[data-theme="dark"] .avatar-choice.selected { background: #273449; border-color: #D4A64A; }
+html[data-theme="dark"] .avatar-choice-preview { background: #334155; }
+html[data-theme="dark"] .settings-nav button.active,
+html[data-theme="dark"] .profile-language-list button.selected,
+html[data-theme="dark"] .filter-button.active,
+html[data-theme="dark"] .mission-filters button.active,
+html[data-theme="dark"] .favorite-programs button.selected { background: #273449; color: #F8E9BF; }
+html[data-theme="dark"] .favorite-programs button { background: #1F2937; border-color: #475569; color: #CBD5E1; }
 html[data-theme="dark"] .cover-layout, html[data-theme="dark"] .welcome-layout,
 html[data-theme="dark"] .finish-layout, html[data-theme="dark"] .progress-hero,
 html[data-theme="dark"] .certificate-panel, html[data-theme="dark"] .settings-nav { background: #1B2738; border-color: #475569; }
@@ -719,6 +740,15 @@ html[data-theme="dark"] .mission-card p, html[data-theme="dark"] .lesson-content
 html[data-theme="dark"] .profile-language-list small { color: #B6C2D1; }
 html[data-theme="dark"] .progress-track, html[data-theme="dark"] .progress-hero .progress-track { background: #475569; }
 html[data-theme="dark"] .progress-track span, html[data-theme="dark"] .progress-hero .progress-track span { background: #D4A64A; }
+html[data-theme="dark"] .mission-state,
+html[data-theme="dark"] .mission-action { color: #E2E8F0; }
+html[data-theme="dark"] .level-ring,
+html[data-theme="dark"] .profile-medal { background: #334155; color: #F8FAFC; box-shadow: none; }
+html[data-theme="dark"] .level-ring::before { background: #1F2937; }
+html[data-theme="dark"] .course-progress-card .progress-track,
+html[data-theme="dark"] .course-progress-card .course-bar .progress-track { position: relative; z-index: 1; background: #56616C; border: 1px solid rgba(255, 255, 255, .3); }
+html[data-theme="dark"] .course-progress-card .progress-track > span,
+html[data-theme="dark"] .course-progress-card .course-bar .progress-track > span { position: relative; z-index: 1; background: #D4A64A; }
 html[data-theme="dark"] .theme-toggle-track { fill: #2B4360; }
 html[data-theme="dark"] .theme-toggle-sun, html[data-theme="dark"] .theme-toggle-cloud { opacity: 0; }
 html[data-theme="dark"] .theme-toggle-moon { opacity: 1; fill: #CCE6EE; }
