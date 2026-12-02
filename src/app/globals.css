@@ -723,7 +723,10 @@ html[data-theme="dark"] .theme-toggle-track { fill: #2B4360; }
 html[data-theme="dark"] .theme-toggle-sun, html[data-theme="dark"] .theme-toggle-cloud { opacity: 0; }
 html[data-theme="dark"] .theme-toggle-moon { opacity: 1; fill: #CCE6EE; }
 html[data-theme="dark"] .theme-toggle-button:focus-visible { outline-color: #F8E9BF; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+.theme-transition-overlay { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms; }
   .theme-toggle-sun, .theme-toggle-moon, .theme-toggle-cloud { transition-duration: 1ms; }

@@ -5865,6 +5865,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   };
 
   const toggleTheme = (event: MouseEvent<HTMLButtonElement>) => {
+    const themeTransitionDuration = 760;
+    const themeTransitionEase = "cubic-bezier(.16, 1, .3, 1)";
     const nextTheme: Theme = theme === "dark" ? "light" : "dark";
     const rect = event.currentTarget.getBoundingClientRect();
     const x = event.detail > 0 ? event.clientX : rect.left + rect.width / 2;
@@ -5879,17 +5881,34 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       document.documentElement.dataset.theme = nextTheme;
       window.dispatchEvent(new Event("domine-theme-change"));
     };
-    if (!document.startViewTransition) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       applyTheme();
+      return;
+    }
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    if (!document.startViewTransition) {
+      if (document.querySelector(".theme-transition-overlay")) return;
+      const overlay = document.createElement("div");
+      overlay.className = "theme-transition-overlay";
+      overlay.setAttribute("aria-hidden", "true");
+      overlay.style.background = nextTheme === "dark" ? "#111827" : "#FFFFFF";
+      document.body.appendChild(overlay);
+      const reveal = overlay.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: themeTransitionDuration, easing: themeTransitionEase, fill: "forwards" },
+      );
+      void reveal.finished.then(() => {
+        applyTheme();
+        return overlay.animate({ opacity: [1, 0] }, { duration: 180, easing: themeTransitionEase, fill: "forwards" }).finished;
+      }).catch(() => applyTheme()).finally(() => overlay.remove());
       return;
     }
     const transition = document.startViewTransition(applyTheme);
     void transition.ready.then(() => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        { duration: 260, easing: "ease-out", pseudoElement: "::view-transition-new(root)" },
+        { duration: themeTransitionDuration, easing: themeTransitionEase, pseudoElement: "::view-transition-new(root)" },
       );
     }).catch(() => undefined);
   };
