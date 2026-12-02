@@ -5891,7 +5891,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        { duration: 420, easing: "ease-out", pseudoElement: "::view-transition-new(root)" },
+        { duration: 260, easing: "ease-out", pseudoElement: "::view-transition-new(root)" },
       );
     }).catch(() => undefined);
   };
