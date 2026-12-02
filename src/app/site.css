@@ -132,3 +132,81 @@
   .language-menu { position: fixed; top: calc(76px + env(safe-area-inset-top)); right: 14px; left: 14px; width: auto; max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; z-index: 80; }
   .profile-chip-guest { padding: 0; }
 }
+
+/* Final dark-mode pass: these rules intentionally live last so page-specific
+   styles cannot reintroduce white surfaces after the global theme rules. */
+html[data-theme="dark"] .traveler-testimonials,
+html[data-theme="dark"] .traveler-testimonial-card,
+html[data-theme="dark"] .traveler-testimonial-image,
+html[data-theme="dark"] .home-guarantee,
+html[data-theme="dark"] .home-access-benefits li,
+html[data-theme="dark"] .concept-enrollment,
+html[data-theme="dark"] .checkout-layout,
+html[data-theme="dark"] .payment-status-layout,
+html[data-theme="dark"] .access-card,
+html[data-theme="dark"] .payment-column,
+html[data-theme="dark"] .payment-intro,
+html[data-theme="dark"] .welcome-layout,
+html[data-theme="dark"] .welcome-card,
+html[data-theme="dark"] .card-surface,
+html[data-theme="dark"] .certificate-paper,
+html[data-theme="dark"] .certificate-large,
+html[data-theme="dark"] .finish-layout {
+  background: #1F2937;
+  color: #F3F4F6;
+  border-color: #475569;
+}
+html[data-theme="dark"] .traveler-testimonial-image,
+html[data-theme="dark"] .traveler-testimonial-card img { background: #273449; }
+html[data-theme="dark"] .traveler-carousel-arrow,
+html[data-theme="dark"] .payment-option,
+html[data-theme="dark"] .social-button,
+html[data-theme="dark"] .auth-icon,
+html[data-theme="dark"] .payment-symbol,
+html[data-theme="dark"] .quiz-bulb,
+html[data-theme="dark"] .quiz-option,
+html[data-theme="dark"] .mission-card,
+html[data-theme="dark"] .mission-card.completed,
+html[data-theme="dark"] .level-ring::before,
+html[data-theme="dark"] .settings-nav button.active,
+html[data-theme="dark"] .profile-language-list button.selected {
+  background: #273449;
+  color: #F3F4F6;
+  border-color: #64748B;
+}
+html[data-theme="dark"] .home-access-benefits li,
+html[data-theme="dark"] .traveler-testimonial-card,
+html[data-theme="dark"] .home-guarantee { color: #E5E7EB; }
+html[data-theme="dark"] .home-access-benefits li::before { color: #111827; }
+html[data-theme="dark"] .checkout-steps,
+html[data-theme="dark"] .access-journey-card,
+html[data-theme="dark"] .coverflow-documents,
+html[data-theme="dark"] .dashboard-banner,
+html[data-theme="dark"] .course-progress-card,
+html[data-theme="dark"] .missions-top,
+html[data-theme="dark"] .simulator-result { background: #111827; }
+html[data-theme="dark"] .module-overview,
+html[data-theme="dark"] .module-objectives,
+html[data-theme="dark"] .lesson-outline,
+html[data-theme="dark"] .pedagogy-steps > span,
+html[data-theme="dark"] .coverflow-card,
+html[data-theme="dark"] .coverflow-card.position-0 {
+  background: #1F2937;
+  color: #F3F4F6;
+  border-color: #475569;
+}
+html[data-theme="dark"] .coverflow-card.position-0 { box-shadow: 0 24px 38px rgba(0,0,0,.45); }
+html[data-theme="dark"] .coverflow-card h3,
+html[data-theme="dark"] .coverflow-subject,
+html[data-theme="dark"] .lesson-outline b { color: #F8E9BF; }
+html[data-theme="dark"] .coverflow-tag,
+html[data-theme="dark"] .coverflow-subtitle,
+html[data-theme="dark"] .coverflow-file,
+html[data-theme="dark"] .lesson-outline small,
+html[data-theme="dark"] .module-overview p,
+html[data-theme="dark"] .module-objectives p { color: #CBD5E1; }
+html[data-theme="dark"] .quiz-option.correct,
+html[data-theme="dark"] .lesson-review .quiz-option.correct { background: #19382C; border-color: #3B8A68; color: #D1FAE5; }
+html[data-theme="dark"] .quiz-option.wrong,
+html[data-theme="dark"] .lesson-review .quiz-option.wrong { background: #45232A; border-color: #C95757; color: #FECACA; }
+html[data-theme="dark"] .lesson-review .quiz-option.revealed-correct { background: #19382C; color: #D1FAE5; }
