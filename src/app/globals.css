@@ -731,6 +731,25 @@ html[data-theme="dark"] .filter-button.active,
 html[data-theme="dark"] .mission-filters button.active,
 html[data-theme="dark"] .favorite-programs button.selected { background: #273449; color: #F8E9BF; }
 html[data-theme="dark"] .favorite-programs button { background: #1F2937; border-color: #475569; color: #CBD5E1; }
+html[data-theme="dark"] .concept-layout,
+html[data-theme="dark"] .hero-study-card,
+html[data-theme="dark"] .hero-level-card,
+html[data-theme="dark"] .travel-memory-next,
+html[data-theme="dark"] .site-demo-note { background: #1F2937; border-color: #475569; color: #F3F4F6; }
+html[data-theme="dark"] .pillar-card.blue,
+html[data-theme="dark"] .pillar-card.yellow,
+html[data-theme="dark"] .pillar-card.navy,
+html[data-theme="dark"] .pillar-card.mint { background: #273449; border-color: #475569; color: #F3F4F6; }
+html[data-theme="dark"] .pillar-card::before,
+html[data-theme="dark"] .pillar-icon,
+html[data-theme="dark"] .hero-level-icon { background: #334155; }
+html[data-theme="dark"] .pillar-card p,
+html[data-theme="dark"] .concept-intro p,
+html[data-theme="dark"] .concept-note,
+html[data-theme="dark"] .hero-study-card small,
+html[data-theme="dark"] .hero-study-card div > span,
+html[data-theme="dark"] .hero-level-card small,
+html[data-theme="dark"] .hero-level-card div > span { color: #CBD5E1; }
 html[data-theme="dark"] .cover-layout, html[data-theme="dark"] .welcome-layout,
 html[data-theme="dark"] .finish-layout, html[data-theme="dark"] .progress-hero,
 html[data-theme="dark"] .certificate-panel, html[data-theme="dark"] .settings-nav { background: #1B2738; border-color: #475569; }
