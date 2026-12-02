@@ -5887,6 +5887,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     }
     const transition = document.startViewTransition(applyTheme);
     void transition.ready.then(() => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },

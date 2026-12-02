@@ -72,8 +72,9 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .language-hint { border-top: 1px solid var(--line); margin: 5px 0 0; padding: 9px 8px 3px; font-size: 10px; line-height: 1.4; color: #C8CDD2; }
 .icon-button { display: grid; place-items: center; border: 0; background: transparent; color: #708090; width: 36px; height: 36px; border-radius: 10px; }
 .icon-button:hover { background: #FFFFFF; color: var(--blue); }
-.theme-toggle-button { width: 58px; height: 44px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: default; }
+.theme-toggle-button { width: 58px; height: 44px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .theme-toggle-button svg { display: block; width: 58px; height: 37px; }
+.theme-toggle-sun, .theme-toggle-moon, .theme-toggle-cloud { transition: opacity .25s ease; }
 .theme-toggle-track { fill: #83CBD8; }
 .theme-toggle-sun { fill: #F8E664; }
 .theme-toggle-sun-core { fill: #FCF4B9; }
@@ -725,7 +726,39 @@ html[data-theme="dark"] .theme-toggle-button:focus-visible { outline-color: #F8E
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 420ms; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms; }
+  .theme-toggle-sun, .theme-toggle-moon, .theme-toggle-cloud { transition-duration: 1ms; }
 }
+
+/* Dark-mode coverage for standalone readers, legal pages, translated PDFs and cookie preferences. */
+html[data-theme="dark"] .study-reader { background: #111827; color: #E5E7EB; }
+html[data-theme="dark"] .study-reader-back,
+html[data-theme="dark"] .study-reader-header label,
+html[data-theme="dark"] .study-reader-paper > span,
+html[data-theme="dark"] .study-reader-paper p { color: #CBD5E1; }
+html[data-theme="dark"] .study-reader-header select,
+html[data-theme="dark"] .study-reader-paper,
+html[data-theme="dark"] .translated-pdfs,
+html[data-theme="dark"] .translated-pdf-links a { background: #1F2937; color: #F3F4F6; border-color: #475569; }
+html[data-theme="dark"] .study-reader-paper h1,
+html[data-theme="dark"] .study-reader-paper h2,
+html[data-theme="dark"] .translated-pdfs h3 { color: #F8E9BF; }
+html[data-theme="dark"] .translated-pdfs > div:first-child span,
+html[data-theme="dark"] .translated-pdfs p { color: #CBD5E1; }
+html[data-theme="dark"] .translated-pdf-links a { color: #F8E9BF; }
+html[data-theme="dark"] .legal-page { background: #111827; color: #E5E7EB; }
+html[data-theme="dark"] .legal-header,
+html[data-theme="dark"] .legal-footer,
+html[data-theme="dark"] .legal-updated,
+html[data-theme="dark"] .legal-document p { color: #CBD5E1; }
+html[data-theme="dark"] .legal-document { background: #1F2937; border-color: #475569; }
+html[data-theme="dark"] .legal-brand,
+html[data-theme="dark"] .legal-document h1,
+html[data-theme="dark"] .legal-document h2 { color: #F8E9BF !important; }
+html[data-theme="dark"] .legal-document section { border-color: #475569; }
+html[data-theme="dark"] .cookie-panel > div { background: #1F2937; border-color: #475569; }
+html[data-theme="dark"] .cookie-panel h2,
+html[data-theme="dark"] .cookie-option { color: #F8E9BF; }
+html[data-theme="dark"] .cookie-panel p { color: #CBD5E1; }
 
 @media (prefers-reduced-motion: reduce) {
   .cover-photo, .orbit, .ticket-card, .float-card, .visual-caption { transition: none; }
