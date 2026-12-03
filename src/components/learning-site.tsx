@@ -141,7 +141,13 @@ function getGoogleProfileImage(user: User | null) {
 function readLanguage(): Lang {
   if (!canPersistPreferences()) return "pt-BR";
   try {
-    const saved = localStorage.getItem("domine-language");
+    const localStorageValue = localStorage.getItem("domine-language");
+    const cookieValue = document.cookie
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("domine-language="))
+      ?.split("=")[1];
+    const saved = localStorageValue ?? cookieValue;
     return (
       languageOptions.find((option) => option.code === saved)?.code ?? "pt-BR"
     );
@@ -5871,6 +5877,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     try {
       if (canPersistPreferences()) {
         window.localStorage.setItem("domine-language", code);
+        document.cookie = `domine-language=${encodeURIComponent(code)}; Path=/; Max-Age=31536000; SameSite=Lax`;
       }
     } catch {
       // A escolha continua válida nesta sessão mesmo sem armazenamento local.

@@ -28,6 +28,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               "try { if (localStorage.getItem('domine-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}",
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try { const cookie = document.cookie.split(';').map(function(part) { return part.trim(); }).find(function(part) { return part.indexOf('domine-language=') === 0; }); const saved = localStorage.getItem('domine-language') || (cookie ? decodeURIComponent(cookie.split('=')[1]) : 'pt-BR'); if (saved) document.documentElement.lang = saved === 'zh' ? 'zh-CN' : saved; } catch {}",
+          }}
+        />
         <meta
           name="google-site-verification"
           content="RgqYbCKDkH_yMOB8h9sw4Pkm85u0Q-NdJ-bjTzJ6tJk"
