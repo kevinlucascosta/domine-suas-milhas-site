@@ -179,6 +179,27 @@ function subscribeTheme(callback: () => void) {
 function serverTheme(): Theme {
   return "light";
 }
+function readMotionPreference(): boolean {
+  try {
+    const saved = localStorage.getItem("domine-motion");
+    if (saved === "on") return true;
+    if (saved === "off") return false;
+  } catch {
+    // Use the browser preference when local storage is unavailable.
+  }
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function subscribeMotionPreference(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("domine-motion-change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("domine-motion-change", callback);
+  };
+}
+function serverMotionPreference() {
+  return true;
+}
 function subscribeScrollPosition(callback: () => void) {
   window.addEventListener("scroll", callback, { passive: true });
   return () => window.removeEventListener("scroll", callback);
@@ -4791,6 +4812,14 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const [sessionLanguage, setSessionLanguage] = useState<Lang | null>(null);
   const language = sessionLanguage ?? storedLanguage;
   const theme = useSyncExternalStore(subscribeTheme, readTheme, serverTheme);
+  const animationsEnabled = useSyncExternalStore(
+    subscribeMotionPreference,
+    readMotionPreference,
+    serverMotionPreference,
+  );
+  useEffect(() => {
+    document.documentElement.dataset.motion = animationsEnabled ? "on" : "off";
+  }, [animationsEnabled]);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -5881,7 +5910,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       document.documentElement.dataset.theme = nextTheme;
       window.dispatchEvent(new Event("domine-theme-change"));
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!animationsEnabled) {
       applyTheme();
       return;
     }
@@ -5905,12 +5934,22 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     }
     const transition = document.startViewTransition(applyTheme);
     void transition.ready.then(() => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!animationsEnabled) return;
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
         { duration: themeTransitionDuration, easing: themeTransitionEase, pseudoElement: "::view-transition-new(root)" },
       );
     }).catch(() => undefined);
+  };
+
+  const toggleAnimations = () => {
+    const nextValue = animationsEnabled ? "off" : "on";
+    try {
+      localStorage.setItem("domine-motion", nextValue);
+    } catch {
+      // A preferência válida nesta sessão não deve depender do armazenamento local.
+    }
+    window.dispatchEvent(new Event("domine-motion-change"));
   };
 
   const toggleFavoriteProgram = (program: string) => {
@@ -6532,6 +6571,17 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </span>
         </button>
         <div className="header-right">
+          <button
+            type="button"
+            className="motion-preference-button"
+            aria-label={animationsEnabled ? "Desativar animações" : "Ativar animações"}
+            aria-pressed={animationsEnabled}
+            onClick={toggleAnimations}
+            title={animationsEnabled ? "Desativar animações" : "Ativar animações"}
+          >
+            <span aria-hidden="true">✦</span>
+            <span>{animationsEnabled ? "Animações" : "Sem animações"}</span>
+          </button>
           <Link className="header-course-link" href="/curso">
             Curso <Icon name="arrowRight" size={14} />
           </Link>
