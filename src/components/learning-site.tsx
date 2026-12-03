@@ -6586,17 +6586,26 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             className="theme-toggle-button"
             aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
             aria-pressed={theme === "dark"}
+            data-theme={theme}
             onClick={toggleTheme}
           >
-            <svg viewBox="0 0 69.667 44" aria-hidden="true">
-              <rect className="theme-toggle-track" x="3.5" y="3.5" width="60.667" height="35" rx="17.5" />
-              <g className="theme-toggle-sun">
-                <circle cx="20.5" cy="21.5" r="12" />
-                <circle className="theme-toggle-sun-core" cx="20.5" cy="21.5" r="6" />
-              </g>
-              <circle className="theme-toggle-moon" cx="48" cy="21.5" r="12" />
-              <path className="theme-toggle-cloud" d="M42 28c-3 0-4-2-2-4 1-2 3-2 4-1 0-3 2-5 5-5 2 0 4 1 5 3 3-1 6 1 6 4 0 2-2 3-4 3Z" />
-            </svg>
+            <span className="theme-toggle-track" aria-hidden="true">
+              <span className="theme-toggle-sun-moon">
+                <span className="theme-toggle-moon-dot moon-dot-1" />
+                <span className="theme-toggle-moon-dot moon-dot-2" />
+                <span className="theme-toggle-moon-dot moon-dot-3" />
+              </span>
+              <span className="theme-toggle-stars" aria-hidden="true">
+                <span className="theme-toggle-star star-1" />
+                <span className="theme-toggle-star star-2" />
+                <span className="theme-toggle-star star-3" />
+                <span className="theme-toggle-star star-4" />
+              </span>
+              <span className="theme-toggle-clouds" aria-hidden="true">
+                <span className="theme-toggle-cloud cloud-1" />
+                <span className="theme-toggle-cloud cloud-2" />
+              </span>
+            </span>
           </button>
           {authenticatedUser ? (
             <button
