@@ -34,12 +34,45 @@ const copy: Record<Lang, Record<string, string>> = {
   zh: { material: "第01课学习材料", reader: "以所选语言阅读", original: "打开原始PDF", back: "返回课程", welcome: "很高兴认识你，我是Laryany！", intro: "我热爱旅行，并通过里程、规划和策略把梦想变成启程。", miles: "什么是里程？", milesBody: "里程是航空公司忠诚度计划中的货币，例如GOL、Azul和LATAM。", points: "什么是积分？", pointsBody: "积分是银行或合作网站提供的奖励，可以转入忠诚度计划。", thousand: "什么是千里程单位？", thousandBody: "一个千里程单位等于1,000里程。例如：15,000里程等于15个千里程单位。", prices: "每千里程价值参考", programs: "忠诚度计划", programsBody: "这些计划由航空公司创建，用于奖励客户。", register: "立即注册", registerBody: "注册免费。了解这些计划并保持资料更新。", companies: "材料中的计划", source: "原始PDF仍提供葡萄牙语版本。" },
 };
 
+function readStoredLanguage(): Lang {
+  try {
+    const localValue = window.localStorage.getItem("domine-language");
+    const cookieValue = document.cookie
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("domine-language="))
+      ?.split("=")[1];
+    const saved = localValue ?? cookieValue;
+    return languages.some((item) => item.code === saved)
+      ? (saved as Lang)
+      : "pt-BR";
+  } catch {
+    return "pt-BR";
+  }
+}
+
+function persistLanguage(next: Lang) {
+  if (!canPersistPreferences()) return;
+  try {
+    window.localStorage.setItem("domine-language", next);
+    document.cookie = `domine-language=${encodeURIComponent(next)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    window.dispatchEvent(new Event("domine-language-change"));
+  } catch {
+    // The reader remains usable when browser storage is unavailable.
+  }
+}
+
 export default function StudyDocumentReader({ documentKey }: { documentKey: DocumentKey }) {
   const [language, setLanguage] = useState<Lang>("pt-BR");
   useEffect(() => {
-    if (!canPersistPreferences()) return;
-    const saved = window.localStorage.getItem("domine-language") as Lang | null;
-    if (saved && languages.some((item) => item.code === saved)) setLanguage(saved);
+    const syncLanguage = () => setLanguage(readStoredLanguage());
+    syncLanguage();
+    window.addEventListener("storage", syncLanguage);
+    window.addEventListener("domine-language-change", syncLanguage);
+    return () => {
+      window.removeEventListener("storage", syncLanguage);
+      window.removeEventListener("domine-language-change", syncLanguage);
+    };
   }, []);
   const t = copy[language];
   const isMiles = documentKey === "o-que-sao-milhas";
@@ -47,5 +80,5 @@ export default function StudyDocumentReader({ documentKey }: { documentKey: Docu
   const title = isMiles ? t.miles : t.programs;
   const priceRows = [["GOL", 13, 15], ["Azul", 14, 18], ["LATAM", 22, 25], ["Iberia, British e Qatar", 0, 55], ["TAP", 0, 35]];
 
-  return <main className="study-reader"><header className="study-reader-header"><Link href="/aula" className="study-reader-back">← {t.back}</Link><label>{t.reader}<select value={language} onChange={(event) => { const next = event.target.value as Lang; setLanguage(next); if (canPersistPreferences()) window.localStorage.setItem("domine-language", next); }} aria-label={t.reader}>{languages.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label></header><article className="study-reader-paper"><span>{t.material}</span><h1>{title}</h1>{isMiles ? <><h2>{t.welcome}</h2><p>{t.intro}</p><section><h2>{t.miles}</h2><p>{t.milesBody}</p></section><section><h2>{t.points}</h2><p>{t.pointsBody}</p></section><section><h2>{t.thousand}</h2><p>{t.thousandBody}</p></section><section><h2>{t.prices}</h2><div className="study-price-grid">{priceRows.map(([name, min, max]) => <div key={String(name)}><b>{name}</b><span>{min ? `${money[language](Number(min))} – ` : ""}{money[language](Number(max))}</span></div>)}</div></section></> : <><p>{t.programsBody}</p><section><h2>{t.companies}</h2><div className="study-programs"><b>Smiles — GOL</b><b>TudoAzul — Azul</b><b>LATAM Pass — LATAM</b><b>Iberia Plus — Iberia</b><b>Qatar Airways — Qatar</b></div></section><section><h2>{t.register}</h2><p>{t.registerBody}</p></section></>}<footer><p>{t.source}</p><a href={originalPdf} target="_blank" rel="noreferrer">{t.original} ↗</a></footer></article></main>;
+  return <main className="study-reader"><header className="study-reader-header"><Link href="/aula" className="study-reader-back">← {t.back}</Link><label>{t.reader}<select value={language} onChange={(event) => { const next = event.target.value as Lang; setLanguage(next); persistLanguage(next); }} aria-label={t.reader}>{languages.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label></header><article className="study-reader-paper"><span>{t.material}</span><h1>{title}</h1>{isMiles ? <><h2>{t.welcome}</h2><p>{t.intro}</p><section><h2>{t.miles}</h2><p>{t.milesBody}</p></section><section><h2>{t.points}</h2><p>{t.pointsBody}</p></section><section><h2>{t.thousand}</h2><p>{t.thousandBody}</p></section><section><h2>{t.prices}</h2><div className="study-price-grid">{priceRows.map(([name, min, max]) => <div key={String(name)}><b>{name}</b><span>{min ? `${money[language](Number(min))} – ` : ""}{money[language](Number(max))}</span></div>)}</div></section></> : <><p>{t.programsBody}</p><section><h2>{t.companies}</h2><div className="study-programs"><b>Smiles — GOL</b><b>TudoAzul — Azul</b><b>LATAM Pass — LATAM</b><b>Iberia Plus — Iberia</b><b>Qatar Airways — Qatar</b></div></section><section><h2>{t.register}</h2><p>{t.registerBody}</p></section></>}<footer><p>{t.source}</p><a href={originalPdf} target="_blank" rel="noreferrer">{t.original} ↗</a></footer></article></main>;
 }
