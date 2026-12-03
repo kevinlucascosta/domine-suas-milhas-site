@@ -9716,7 +9716,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             </button>
             <button
               type="button"
-              className="logout-btn full-button"
+              className="logout-btn logout-btn-setup full-button"
               disabled={signingOut}
               onClick={() => void signOutCurrentAccount()}
               aria-label={signingOut ? "Saindo da conta" : "Sair da conta"}
