@@ -4,6 +4,30 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const storageKey = "milhas-cookie-preferences-v1";
 const preferenceChangeEvent = "milhas:cookie-preferences-change";
+type Lang = "pt-BR" | "en" | "pt-PT" | "es" | "ja" | "zh";
+const cookieCopy: Record<Lang, { eyebrow: string; title: string; description: string; necessary: string; remember: string; necessaryOnly: string; save: string }> = {
+  "pt-BR": { eyebrow: "SUA PRIVACIDADE", title: "Preferências de cookies", description: "Usamos cookies necessários para o funcionamento e, se você permitir, para lembrar preferências como idioma. Não ativamos publicidade ou analytics antes de uma escolha.", necessary: "Necessários para segurança e funcionamento", remember: "Lembrar preferências no dispositivo", necessaryOnly: "Apenas necessários", save: "Salvar escolhas" },
+  en: { eyebrow: "YOUR PRIVACY", title: "Cookie preferences", description: "We use essential cookies to run the site and, with your permission, remember preferences such as language. We do not enable advertising or analytics before you choose.", necessary: "Required for security and operation", remember: "Remember preferences on this device", necessaryOnly: "Essential only", save: "Save choices" },
+  "pt-PT": { eyebrow: "A SUA PRIVACIDADE", title: "Preferências de cookies", description: "Usamos cookies necessários para o funcionamento e, se permitir, para recordar preferências como o idioma. Não ativamos publicidade nem análise antes da sua escolha.", necessary: "Necessários para segurança e funcionamento", remember: "Recordar preferências neste dispositivo", necessaryOnly: "Apenas necessários", save: "Guardar escolhas" },
+  es: { eyebrow: "TU PRIVACIDAD", title: "Preferencias de cookies", description: "Usamos cookies esenciales para el funcionamiento y, si lo permites, para recordar preferencias como el idioma. No activamos publicidad ni análisis antes de que elijas.", necessary: "Necesarias para la seguridad y el funcionamiento", remember: "Recordar preferencias en este dispositivo", necessaryOnly: "Solo necesarias", save: "Guardar elecciones" },
+  ja: { eyebrow: "プライバシー", title: "Cookieの設定", description: "サイトの運営に必要なCookieを使用します。許可した場合は言語などの設定も保存します。選択前に広告やアクセス解析は有効にしません。", necessary: "安全性と運営に必要", remember: "この端末で設定を記憶する", necessaryOnly: "必要なもののみ", save: "選択を保存" },
+  zh: { eyebrow: "您的隐私", title: "Cookie 偏好设置", description: "我们使用必要的 Cookie 以确保网站正常运行。经您允许后，还会记住语言等偏好。在您做出选择前，不会启用广告或分析功能。", necessary: "安全和运行所必需", remember: "在此设备上记住偏好", necessaryOnly: "仅使用必要项", save: "保存选择" },
+};
+function readLanguage(): Lang {
+  if (typeof window === "undefined") return "pt-BR";
+  try {
+    const local = window.localStorage.getItem("domine-language");
+    const cookie = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("domine-language="))?.split("=")[1];
+    const saved = local ?? cookie;
+    return saved && Object.hasOwn(cookieCopy, saved) ? saved as Lang : "pt-BR";
+  } catch { return "pt-BR"; }
+}
+function subscribeLanguage(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("domine-language-change", callback);
+  return () => { window.removeEventListener("storage", callback); window.removeEventListener("domine-language-change", callback); };
+}
+function serverLanguage(): Lang { return "pt-BR"; }
 type Choice = { necessary: true; preferences: boolean; updatedAt: string };
 let cachedStoredChoice: string | null | undefined;
 let cachedChoice: Choice | null = null;
@@ -39,6 +63,8 @@ export function canPersistPreferences() {
 }
 
 export function CookiePreferences() {
+  const language = useSyncExternalStore(subscribeLanguage, readLanguage, serverLanguage);
+  const copy = cookieCopy[language];
   const choice = useSyncExternalStore(subscribeChoice, readChoice, serverChoice);
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
@@ -82,9 +108,10 @@ export function CookiePreferences() {
   useEffect(() => { const reopen = () => setOpen(true); window.addEventListener("milhas:cookie-preferences", reopen); return () => window.removeEventListener("milhas:cookie-preferences", reopen); }, []);
   const save = (preferences: boolean) => { const next = { necessary: true as const, preferences, updatedAt: new Date().toISOString() }; window.localStorage.setItem(storageKey, JSON.stringify(next)); if (!preferences) { window.localStorage.removeItem("domine-language"); document.cookie = "domine-language=; Path=/; Max-Age=0; SameSite=Lax"; window.dispatchEvent(new Event("domine-language-change")); } window.dispatchEvent(new Event(preferenceChangeEvent)); setOpen(false); };
   if (choice === undefined || (!open && choice)) return null;
-  return <section ref={panelRef} tabIndex={-1} className="cookie-panel" role="dialog" aria-modal="true" aria-labelledby="cookie-preferences-title"><div><p className="small-label">SUA PRIVACIDADE</p><h2 id="cookie-preferences-title">Preferências de cookies</h2><p>Usamos cookies necessários para o funcionamento e, se você permitir, para lembrar preferências como idioma. Não ativamos publicidade ou analytics antes de uma escolha.</p><label className="cookie-option"><input type="checkbox" checked disabled /> Necessários para segurança e funcionamento</label><label className="cookie-option"><input type="checkbox" defaultChecked={choice?.preferences ?? false} id="cookie-preferences-toggle" /> Lembrar preferências no dispositivo</label><div className="cookie-actions"><button type="button" className="button" onClick={() => save(false)}>Apenas necessários</button><button type="button" className="button button-primary" onClick={() => save((document.getElementById("cookie-preferences-toggle") as HTMLInputElement | null)?.checked ?? false)}>Salvar escolhas</button></div></div></section>;
+  return <section ref={panelRef} tabIndex={-1} className="cookie-panel" role="dialog" aria-modal="true" aria-labelledby="cookie-preferences-title"><div><p className="small-label">{copy.eyebrow}</p><h2 id="cookie-preferences-title">{copy.title}</h2><p>{copy.description}</p><label className="cookie-option"><input type="checkbox" checked disabled /> {copy.necessary}</label><label className="cookie-option"><input type="checkbox" defaultChecked={choice?.preferences ?? false} id="cookie-preferences-toggle" /> {copy.remember}</label><div className="cookie-actions"><button type="button" className="button" onClick={() => save(false)}>{copy.necessaryOnly}</button><button type="button" className="button button-primary" onClick={() => save((document.getElementById("cookie-preferences-toggle") as HTMLInputElement | null)?.checked ?? false)}>{copy.save}</button></div></div></section>;
 }
 
 export function CookiePreferencesLink() {
-  return <button type="button" className="cookie-preferences-link" onClick={() => window.dispatchEvent(new Event("milhas:cookie-preferences"))}>Preferências de cookies</button>;
+  const language = useSyncExternalStore(subscribeLanguage, readLanguage, serverLanguage);
+  return <button type="button" className="cookie-preferences-link" onClick={() => window.dispatchEvent(new Event("milhas:cookie-preferences"))}>{cookieCopy[language].title}</button>;
 }

@@ -3850,6 +3850,16 @@ visualTranslationRows.push(
 
 const visualTranslationIndex: Record<string, Record<Lang, string>> = {};
 visualTranslationRows.push(
+  ["8 movimentos para evoluir", "8 steps to grow", "8 passos para evoluir", "8 pasos para avanzar", "成長への8つのステップ", "成长的8个步骤"],
+  ["Início", "Home", "Início", "Inicio", "ホーム", "首页"],
+  ["Curso", "Course", "Curso", "Curso", "講座", "课程"],
+  ["Privacidade", "Privacy", "Privacidade", "Privacidad", "プライバシー", "隐私"],
+  ["Cookies", "Cookies", "Cookies", "Cookies", "Cookie", "Cookie"],
+  ["Termos", "Terms", "Termos", "Términos", "利用規約", "条款"],
+  ["Reembolso", "Refunds", "Reembolso", "Reembolsos", "返金", "退款"],
+  ["Seus direitos", "Your rights", "Os seus direitos", "Tus derechos", "あなたの権利", "您的权利"],
+);
+visualTranslationRows.push(
   ...copyAdditions,
   ...lesson01TranslationRows,
   ...siteAuditTranslationRows,
@@ -3875,6 +3885,15 @@ function translateVisibleValue(value: string, language: Lang) {
   const trailing = value.match(/\s*$/)?.[0] ?? "";
   return `${leading}${row[language]}${trailing}`;
 }
+
+const homeLabels: Record<Lang, { study: string; studyA11y: string; level: string; levelA11y: string; levelName: string; loadingXp: string; realResults: string; travelers: string; travelerStories: string; guarantee: string; guaranteeTitle: string; guaranteeBody: string; guaranteeAction: string; external: string }> = {
+  "pt-BR": { study: "ESTUDO MAIS EFICIENTE", studyA11y: "Estudo mais eficiente", level: "SEU NÍVEL", levelA11y: "Seu progresso de nível", levelName: "Nível", loadingXp: "Carregando XP", realResults: "RESULTADOS REAIS", travelers: "Veja o que os viajantes estão conquistando", travelerStories: "Histórias de quem já começou a usar estratégias de milhas para transformar planos em novas viagens.", guarantee: "GARANTIA DE 7 DIAS", guaranteeTitle: "Entre com tranquilidade. Decida com confiança.", guaranteeBody: "Você terá 7 dias após a compra para conhecer o curso. Se ele não fizer sentido para você, solicite o reembolso dentro desse prazo, sem burocracia.", guaranteeAction: "Quero conhecer o curso", external: "RECURSOS EXTERNOS" },
+  en: { study: "SMARTER STUDY", studyA11y: "Smarter study", level: "YOUR LEVEL", levelA11y: "Your level progress", levelName: "Level", loadingXp: "Loading XP", realResults: "REAL RESULTS", travelers: "See what travelers are achieving", travelerStories: "Stories from people who already use mileage strategies to turn plans into new trips.", guarantee: "7-DAY GUARANTEE", guaranteeTitle: "Join with peace of mind. Decide with confidence.", guaranteeBody: "You have 7 days after purchase to explore the course. If it is not right for you, request a refund within that period, with no hassle.", guaranteeAction: "I want to explore the course", external: "EXTERNAL RESOURCES" },
+  "pt-PT": { study: "ESTUDO MAIS EFICIENTE", studyA11y: "Estudo mais eficiente", level: "O SEU NÍVEL", levelA11y: "O seu progresso de nível", levelName: "Nível", loadingXp: "A carregar XP", realResults: "RESULTADOS REAIS", travelers: "Veja o que os viajantes estão a conquistar", travelerStories: "Histórias de quem já usa estratégias de milhas para transformar planos em novas viagens.", guarantee: "GARANTIA DE 7 DIAS", guaranteeTitle: "Entre com tranquilidade. Decida com confiança.", guaranteeBody: "Tem 7 dias após a compra para conhecer o curso. Se não for adequado para si, solicite o reembolso nesse prazo, sem complicações.", guaranteeAction: "Quero conhecer o curso", external: "RECURSOS EXTERNOS" },
+  es: { study: "ESTUDIO MÁS EFICIENTE", studyA11y: "Estudio más eficiente", level: "TU NIVEL", levelA11y: "Tu progreso de nivel", levelName: "Nivel", loadingXp: "Cargando XP", realResults: "RESULTADOS REALES", travelers: "Descubre lo que están logrando los viajeros", travelerStories: "Historias de quienes ya usan estrategias de millas para convertir sus planes en nuevos viajes.", guarantee: "GARANTÍA DE 7 DÍAS", guaranteeTitle: "Entra con tranquilidad. Decide con confianza.", guaranteeBody: "Tienes 7 días después de la compra para explorar el curso. Si no es para ti, solicita un reembolso dentro de ese plazo, sin complicaciones.", guaranteeAction: "Quiero conocer el curso", external: "RECURSOS EXTERNOS" },
+  ja: { study: "より効率的な学習", studyA11y: "より効率的な学習", level: "現在のレベル", levelA11y: "レベルの進捗", levelName: "レベル", loadingXp: "XPを読み込み中", realResults: "実際の成果", travelers: "旅行者の成果をご覧ください", travelerStories: "マイルの活用で旅行の計画を実現している人々のストーリー。", guarantee: "7日間保証", guaranteeTitle: "安心して始め、自信を持って判断できます。", guaranteeBody: "購入後7日間、講座をお試しいただけます。合わない場合は、その期間内に返金を申請できます。", guaranteeAction: "講座を見てみる", external: "外部リソース" },
+  zh: { study: "更高效的学习", studyA11y: "更高效的学习", level: "你的等级", levelA11y: "等级进度", levelName: "等级", loadingXp: "正在加载 XP", realResults: "真实成果", travelers: "看看旅行者取得的成果", travelerStories: "他们已运用里程策略，将旅行计划变为新的旅程。", guarantee: "7天保障", guaranteeTitle: "安心开始，自信决定。", guaranteeBody: "购买后你有7天时间体验课程。如果课程不适合你，可以在此期间申请退款。", guaranteeAction: "了解课程", external: "外部资源" },
+};
 
 const translations: Record<
   Lang,
@@ -6837,27 +6856,27 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </span>
         </div>
         <div className="hero-learning-cards">
-          <div className="hero-study-card" aria-label="Estudo mais eficiente">
+          <div className="hero-study-card" aria-label={homeLabels[language].studyA11y}>
             <span className="hero-study-icon" aria-hidden="true">
               <Icon name="book" size={16} />
             </span>
             <div>
-              <small>ESTUDO MAIS EFICIENTE</small>
-              <strong>Aprenda no seu ritmo</strong>
-              <span>8 movimentos para evoluir</span>
+              <small>{homeLabels[language].study}</small>
+              <strong>{translateVisibleValue("Aprenda no seu ritmo", language)}</strong>
+              <span>{translateVisibleValue("8 movimentos para evoluir", language)}</span>
             </div>
           </div>
-          <div className="hero-level-card" aria-label="Seu progresso de nível">
+          <div className="hero-level-card" aria-label={homeLabels[language].levelA11y}>
             <span className="hero-level-icon" aria-hidden="true">
               <Icon name="trophy" size={17} />
             </span>
             <div>
-              <small>SEU NÍVEL</small>
-              <strong>Nível {missionsLoaded ? levelProgress.level : 0}</strong>
+              <small>{homeLabels[language].level}</small>
+              <strong>{homeLabels[language].levelName} {missionsLoaded ? levelProgress.level : 0}</strong>
               <span>
                 {missionsLoaded
                   ? `${levelProgress.xpIntoLevel} / ${levelProgress.xpToNextLevel} XP`
-                  : "Carregando XP"}
+                  : homeLabels[language].loadingXp}
               </span>
             </div>
             <span className="hero-level-progress" aria-hidden="true">
@@ -7083,14 +7102,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         aria-labelledby="traveler-testimonials-title"
       >
         <div className="traveler-testimonials-heading">
-          <span className="small-label">RESULTADOS REAIS</span>
-          <h2 id="traveler-testimonials-title">
-            Veja o que os viajantes estão conquistando
-          </h2>
-          <p>
-            Histórias de quem já começou a usar estratégias de milhas para
-            transformar planos em novas viagens.
-          </p>
+          <span className="small-label">{homeLabels[language].realResults}</span>
+          <h2 id="traveler-testimonials-title">{homeLabels[language].travelers}</h2>
+          <p>{homeLabels[language].travelerStories}</p>
         </div>
         <div className="traveler-testimonial-stage">
           <span className="traveler-testimonial-orbit" aria-hidden="true" />
@@ -7126,7 +7140,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </div>
           <div
             className="traveler-testimonial-controls"
-            aria-label="Navegação dos depoimentos"
+            aria-label={homeLabels[language].travelers}
           >
             <button
               type="button"
@@ -7185,16 +7199,12 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <Icon name="lock" size={23} />
           </span>
           <div>
-            <span className="small-label">GARANTIA DE 7 DIAS</span>
-            <h3>Entre com tranquilidade. Decida com confiança.</h3>
-            <p>
-              Você terá 7 dias após a compra para conhecer o curso. Se ele não
-              fizer sentido para você, solicite o reembolso dentro desse prazo,
-              sem burocracia.
-            </p>
+            <span className="small-label">{homeLabels[language].guarantee}</span>
+            <h3>{homeLabels[language].guaranteeTitle}</h3>
+            <p>{homeLabels[language].guaranteeBody}</p>
           </div>
           <Link href="/checkout" className="button button-primary">
-            Quero conhecer o curso <Icon name="arrowRight" size={17} />
+            {homeLabels[language].guaranteeAction} <Icon name="arrowRight" size={17} />
           </Link>
         </div>
       </section>
@@ -10322,9 +10332,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               aria-labelledby="meus-links-title"
             >
               <div className="home-links-heading">
-                <span className="small-label">RECURSOS EXTERNOS</span>
-                <h2 id="meus-links-title">Meus links</h2>
-                <p>Recursos selecionados para sua jornada</p>
+                <span className="small-label">{homeLabels[language].external}</span>
+                <h2 id="meus-links-title">{translateVisibleValue("Meus links", language)}</h2>
+                <p>{translateVisibleValue("Recursos selecionados para sua jornada", language)}</p>
               </div>
               <div className="home-links-grid">
                 <a
@@ -10427,15 +10437,15 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       <footer className="site-footer">
         <span>© 2026 {brand.name} — {brand.tagline}</span>
         <nav>
-          <Link href="/">Início</Link>
+          <Link href="/">{translateVisibleValue("Início", language)}</Link>
           <Link href="/como-funciona">{copy.slides[1].title}</Link>
-          <Link href="/curso">Curso</Link>
+          <Link href="/curso">{translateVisibleValue("Curso", language)}</Link>
           <Link href="/progresso">{copy.slides[12].title}</Link>
-          <Link href="/privacidade">Privacidade</Link>
-          <Link href="/cookies">Cookies</Link>
-          <Link href="/termos">Termos</Link>
-          <Link href="/reembolso">Reembolso</Link>
-          <Link href="/direitos">Seus direitos</Link>
+          <Link href="/privacidade">{translateVisibleValue("Privacidade", language)}</Link>
+          <Link href="/cookies">{translateVisibleValue("Cookies", language)}</Link>
+          <Link href="/termos">{translateVisibleValue("Termos", language)}</Link>
+          <Link href="/reembolso">{translateVisibleValue("Reembolso", language)}</Link>
+          <Link href="/direitos">{translateVisibleValue("Seus direitos", language)}</Link>
           <CookiePreferencesLink />
         </nav>
         <a
