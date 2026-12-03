@@ -4809,8 +4809,10 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     readLanguage,
     serverLanguage,
   );
-  const [sessionLanguage, setSessionLanguage] = useState<Lang | null>(null);
-  const language = sessionLanguage ?? storedLanguage;
+  // The browser preference is the single source of truth for the rendered
+  // experience. This keeps the selected language stable when Next remounts
+  // the site while navigating between course, quiz, missions and profile.
+  const language = storedLanguage;
   const theme = useSyncExternalStore(subscribeTheme, readTheme, serverTheme);
   const animationsEnabled = useSyncExternalStore(
     subscribeMotionPreference,
@@ -5866,7 +5868,6 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   }, [presentationAudioLanguage]);
 
   const selectLanguage = (code: Lang) => {
-    setSessionLanguage(code);
     try {
       if (canPersistPreferences()) {
         window.localStorage.setItem("domine-language", code);
