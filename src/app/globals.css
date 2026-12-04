@@ -869,6 +869,28 @@ html[data-theme="dark"] .theme-toggle-button:focus-visible { outline-color: #F8E
   .theme-toggle-sun, .theme-toggle-moon, .theme-toggle-cloud { transition-duration: 1ms; }
 }
 
+/* Light-theme accessibility pass: reserve the pale neutrals for borders and
+   decoration, never for readable content on white surfaces. */
+html:not([data-theme="dark"]) .small-label,
+html:not([data-theme="dark"]) .language-option small,
+html:not([data-theme="dark"]) .language-hint,
+html:not([data-theme="dark"]) .auth-tabs button,
+html:not([data-theme="dark"]) .auth-divider,
+html:not([data-theme="dark"]) .payment-title small,
+html:not([data-theme="dark"]) .payment-option small,
+html:not([data-theme="dark"]) .welcome-card-top > span:first-child,
+html:not([data-theme="dark"]) .level-ring small,
+html:not([data-theme="dark"]) .level-display p,
+html:not([data-theme="dark"]) .settings-title p,
+html:not([data-theme="dark"]) .profile-hero p,
+html:not([data-theme="dark"]) .profile-language-list small,
+html:not([data-theme="dark"]) .certificate-sign span,
+html:not([data-theme="dark"]) .finish-side-note,
+html:not([data-theme="dark"]) .video-module,
+html:not([data-theme="dark"]) .video-time { color: #52667A; }
+
+html:not([data-theme="dark"]) .slide-index i { color: #52667A; }
+
 /* Dark-mode coverage for standalone readers, legal pages, translated PDFs and cookie preferences. */
 html[data-theme="dark"] .study-reader { background: #111827; color: #E5E7EB; }
 html[data-theme="dark"] .study-reader-back,
