@@ -17,8 +17,9 @@ function readLanguage(): Lang {
   if (typeof window === "undefined") return "pt-BR";
   try {
     const local = window.localStorage.getItem("domine-language");
+    const session = window.sessionStorage.getItem("domine-language");
     const cookie = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("domine-language="))?.split("=")[1];
-    const saved = local ?? cookie;
+    const saved = local ?? cookie ?? session;
     return saved && Object.hasOwn(cookieCopy, saved) ? saved as Lang : "pt-BR";
   } catch { return "pt-BR"; }
 }
@@ -106,7 +107,7 @@ export function CookiePreferences() {
     };
   }, [visible]);
   useEffect(() => { const reopen = () => setOpen(true); window.addEventListener("milhas:cookie-preferences", reopen); return () => window.removeEventListener("milhas:cookie-preferences", reopen); }, []);
-  const save = (preferences: boolean) => { const next = { necessary: true as const, preferences, updatedAt: new Date().toISOString() }; window.localStorage.setItem(storageKey, JSON.stringify(next)); if (!preferences) { window.localStorage.removeItem("domine-language"); document.cookie = "domine-language=; Path=/; Max-Age=0; SameSite=Lax"; window.dispatchEvent(new Event("domine-language-change")); } window.dispatchEvent(new Event(preferenceChangeEvent)); setOpen(false); };
+  const save = (preferences: boolean) => { const next = { necessary: true as const, preferences, updatedAt: new Date().toISOString() }; window.localStorage.setItem(storageKey, JSON.stringify(next)); window.dispatchEvent(new Event(preferenceChangeEvent)); setOpen(false); };
   if (choice === undefined || (!open && choice)) return null;
   return <section ref={panelRef} tabIndex={-1} className="cookie-panel" role="dialog" aria-modal="true" aria-labelledby="cookie-preferences-title"><div><p className="small-label">{copy.eyebrow}</p><h2 id="cookie-preferences-title">{copy.title}</h2><p>{copy.description}</p><label className="cookie-option"><input type="checkbox" checked disabled /> {copy.necessary}</label><label className="cookie-option"><input type="checkbox" defaultChecked={choice?.preferences ?? false} id="cookie-preferences-toggle" /> {copy.remember}</label><div className="cookie-actions"><button type="button" className="button" onClick={() => save(false)}>{copy.necessaryOnly}</button><button type="button" className="button button-primary" onClick={() => save((document.getElementById("cookie-preferences-toggle") as HTMLInputElement | null)?.checked ?? false)}>{copy.save}</button></div></div></section>;
 }

@@ -11,6 +11,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { path = [] } = await params;
   const route = publicSiteRoutes.find((route) => route.path === `/${path.join("/")}`);
+  // Route metadata is rendered statically in Brazilian Portuguese. The saved
+  // browser preference lives in localStorage and is synchronized on the
+  // client, so it cannot safely select per-user metadata during static build.
   return { title: route ? `${route.title} | Milhas Rotadas — Domine suas Milhas` : "Milhas Rotadas — Domine suas Milhas" };
 }
 export default async function Page({ params }: Props) {

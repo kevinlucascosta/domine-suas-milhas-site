@@ -34,9 +34,36 @@ function parseExpectedAmountCents(value: string | undefined) {
   return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
 }
 
+async function readBodyWithLimit(request: Request, limit: number) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new Error("payload_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(body);
+}
+
 export async function POST(request: Request) {
   const webhookSecret = process.env.KIWIFY_WEBHOOK_SECRET;
-  if (!matchesSecret(new URL(request.url).searchParams.get("key"), webhookSecret)) {
+  const urlSecret = new URL(request.url).searchParams.get("key");
+  const headerSecret = request.headers.get("x-kiwify-webhook-secret") ?? request.headers.get("x-webhook-secret");
+  if (!matchesSecret(headerSecret ?? urlSecret, webhookSecret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   if (!hasSupabaseServerConfig()) {
@@ -48,10 +75,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
   }
 
-  const rawBody = await request.text();
-  if (Buffer.byteLength(rawBody) > MAX_WEBHOOK_BYTES) {
-    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
-  }
+  let rawBody: string;
+  try { rawBody = await readBodyWithLimit(request, MAX_WEBHOOK_BYTES); }
+  catch { return NextResponse.json({ error: "payload_too_large" }, { status: 413 }); }
   let payload: KiwifyPayload;
   try {
     payload = JSON.parse(rawBody) as KiwifyPayload;

@@ -23,15 +23,15 @@ test("expõe uma regra única para bloquear preferências opcionais recusadas", 
   assert.match(source, /return readChoice\(\)\?\.preferences === true;/);
 });
 
-test("não restaura nem envia a preferência de idioma sem consentimento", () => {
-  assert.match(learningSite, /if \(!canPersistPreferences\(\)\) return "pt-BR";/);
-  assert.match(learningSite, /useState<Lang \| null>\(null\)/);
-  assert.match(learningSite, /setSessionLanguage\(code\);/);
+test("mantém a preferência de idioma durante a sessão sem consentimento opcional", () => {
+  assert.match(learningSite, /sessionStorage\.getItem\("domine-language"\)/);
+  assert.match(learningSite, /sessionStorage\.setItem\("domine-language", code\)/);
   assert.match(
     learningSite,
     /if \(canPersistPreferences\(\) && authenticatedUser && studentProfile && hasSupabaseBrowserConfig\(\)\)/,
   );
-  assert.match(studyReader, /if \(!canPersistPreferences\(\)\) return;/);
+  assert.match(studyReader, /sessionStorage\.getItem\("domine-language"\)/);
+  assert.match(studyReader, /sessionStorage\.setItem\("domine-language", next\)/);
 });
 
 test("só persiste o progresso da aula depois de liberar o curso", () => {
