@@ -891,6 +891,18 @@ html:not([data-theme="dark"]) .video-time { color: #52667A; }
 
 html:not([data-theme="dark"]) .slide-index i { color: #52667A; }
 
+/* Gold emphasis for secondary headline phrases.  The light and dark values
+   are intentionally separate so the phrase remains readable on both surfaces. */
+html:not([data-theme="dark"]) .concept-intro h3 span,
+html:not([data-theme="dark"]) .finish-copy h3 span,
+html:not([data-theme="dark"]) .payment-status-layout h3 em,
+html:not([data-theme="dark"]) .access-journey-card h3 em { color: var(--amber-strong); }
+
+html[data-theme="dark"] .concept-intro h3 span,
+html[data-theme="dark"] .finish-copy h3 span,
+html[data-theme="dark"] .payment-status-layout h3 em,
+html[data-theme="dark"] .access-journey-card h3 em { color: #F8E9BF; }
+
 /* Dark-mode coverage for standalone readers, legal pages, translated PDFs and cookie preferences. */
 html[data-theme="dark"] .study-reader { background: #111827; color: #E5E7EB; }
 html[data-theme="dark"] .study-reader-back,
