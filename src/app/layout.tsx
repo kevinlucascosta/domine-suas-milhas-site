@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "./site.css";
 
+// Static metadata defaults to pt-BR; the selected browser language is applied
+// to the document title on the client after the saved preference is restored.
 export const metadata: Metadata = {
   title: "Milhas Rotadas — Domine suas Milhas",
   description: "Milhas Rotadas — Domine suas Milhas: aulas, ferramentas e uma jornada de aprendizagem do básico ao avançado.",
@@ -31,7 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try { const cookie = document.cookie.split(';').map(function(part) { return part.trim(); }).find(function(part) { return part.indexOf('domine-language=') === 0; }); const saved = localStorage.getItem('domine-language') || (cookie ? decodeURIComponent(cookie.split('=')[1]) : 'pt-BR'); if (saved) document.documentElement.lang = saved === 'zh' ? 'zh-CN' : saved; } catch {}",
+              "try { const cookie = document.cookie.split(';').map(function(part) { return part.trim(); }).find(function(part) { return part.indexOf('domine-language=') === 0; }); const saved = localStorage.getItem('domine-language') || (cookie ? decodeURIComponent(cookie.split('=')[1]) : null) || sessionStorage.getItem('domine-language') || 'pt-BR'; if (saved) document.documentElement.lang = saved === 'zh' ? 'zh-CN' : saved; } catch {}",
           }}
         />
         <meta

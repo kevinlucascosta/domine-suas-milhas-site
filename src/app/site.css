@@ -237,3 +237,21 @@ html[data-theme="dark"] .progress-hero .progress-track { background: #475569; }
 html[data-theme="dark"] .progress-hero .progress-track span { background: #F8E9BF; }
 html[data-theme="dark"] .course-progress-card .course-bar > span,
 html[data-theme="dark"] .missions-top .progress-track span { background: #D4A64A; }
+
+/* Keep home card text legible when the global ink token remains dark. */
+html[data-theme="dark"] .traveler-testimonials-heading h2,
+html[data-theme="dark"] .home-guarantee h3,
+html[data-theme="dark"] .home-enroll h2 { color: #F8FAFC; }
+html[data-theme="dark"] .traveler-testimonials-heading p,
+html[data-theme="dark"] .home-guarantee p,
+html[data-theme="dark"] .home-enroll p,
+html[data-theme="dark"] .home-access-benefits li span,
+html[data-theme="dark"] .home-access-price-note,
+html[data-theme="dark"] .traveler-testimonial-card-top,
+html[data-theme="dark"] .traveler-carousel-count,
+html[data-theme="dark"] .traveler-carousel-hint { color: #CBD5E1; }
+html[data-theme="dark"] .traveler-testimonials .small-label { color: #FFFFFF; }
+html[data-theme="dark"] .home-enroll {
+  background: #1f2937;
+  border-color: #475569;
+}

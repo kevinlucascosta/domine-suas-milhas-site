@@ -20,7 +20,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
-import { siteRoutes } from "@/lib/site-routes";
+import {
+  localizedRouteTitle,
+  localizedSiteDescription,
+  localizedSiteTitle,
+  siteRoutes,
+} from "@/lib/site-routes";
 import {
   getHomeHeroRevealObserverOptions,
   HOME_HERO_MOTION,
@@ -139,15 +144,15 @@ function getGoogleProfileImage(user: User | null) {
 }
 
 function readLanguage(): Lang {
-  if (!canPersistPreferences()) return "pt-BR";
   try {
     const localStorageValue = localStorage.getItem("domine-language");
+    const sessionStorageValue = sessionStorage.getItem("domine-language");
     const cookieValue = document.cookie
       .split(";")
       .map((part) => part.trim())
       .find((part) => part.startsWith("domine-language="))
       ?.split("=")[1];
-    const saved = localStorageValue ?? cookieValue;
+    const saved = localStorageValue ?? cookieValue ?? sessionStorageValue;
     return (
       languageOptions.find((option) => option.code === saved)?.code ?? "pt-BR"
     );
@@ -330,6 +335,93 @@ function formatCurrency(value: number, language: Lang) {
     maximumFractionDigits: fractionDigits,
   }).format(value * fromBRL);
 }
+
+function localizedPurchaseAccessMessage(language: Lang, amount: string) {
+  const messages: Record<Lang, string> = {
+    "pt-BR": `O acesso só é liberado quando a compra de ${amount} for confirmada.`,
+    en: `Access is unlocked only after your ${amount} purchase is confirmed.`,
+    "pt-PT": `O acesso só é desbloqueado após a confirmação da compra de ${amount}.`,
+    es: `El acceso se desbloquea solo cuando se confirma la compra de ${amount}.`,
+    ja: `${amount}の購入が確認された後にのみアクセスが解放されます。`,
+    zh: `只有确认购买 ${amount} 后才会开通访问权限。`,
+  };
+  return messages[language];
+}
+
+function localizedPaymentWelcome(language: Lang, name: string) {
+  const templates: Record<Lang, (displayName: string) => string> = {
+    "pt-BR": (displayName) => `Olá, ${displayName}. Identificamos sua conta e a confirmação do pagamento. Você pode continuar exatamente de onde parou.`,
+    en: (displayName) => `Hello, ${displayName}. We found your account and confirmed the payment. You can pick up right where you left off.`,
+    "pt-PT": (displayName) => `Olá, ${displayName}. Identificámos a sua conta e a confirmação do pagamento. Pode continuar exatamente de onde parou.`,
+    es: (displayName) => `Hola, ${displayName}. Hemos identificado tu cuenta y confirmado el pago. Puedes continuar justo donde lo dejaste.`,
+    ja: (displayName) => `${displayName}さん、アカウントとお支払いを確認しました。前回の続きからご利用いただけます。`,
+    zh: (displayName) => `你好，${displayName}。我们已确认你的账号和付款，你可以从上次停下的地方继续。`,
+  };
+  return templates[language](name);
+}
+
+const localizedFinishDescription: Record<Lang, string> = {
+  "pt-BR": "Esta é a experiência Domine suas Milhas: uma plataforma para transformar pontos, clareza e confiança em mais viagens.",
+  en: "This is the Master Your Miles experience: a platform that turns points, clarity, and confidence into more travel.",
+  "pt-PT": "Esta é a experiência Domine as suas Milhas: uma plataforma para transformar pontos, clareza e confiança em mais viagens.",
+  es: "Esta es la experiencia Domina tus Millas: una plataforma para convertir puntos, claridad y confianza en más viajes.",
+  ja: "「マイルを使いこなそう」の学習体験で、ポイントを理解し、自信を持ってより多くの旅を実現しましょう。",
+  zh: "这是“精通里程”的学习体验：通过清晰的知识与信心，把积分转化为更多旅程。",
+};
+
+const dynamicAccessibilityLabels: Record<
+  Lang,
+  {
+    profile: (name: string) => string;
+    showTestimonial: (number: number) => string;
+    openMemory: (country: string) => string;
+    memoryPhoto: (country: string) => string;
+    profilePhoto: (name: string) => string;
+  }
+> = {
+  "pt-BR": {
+    profile: (name) => `Abrir perfil de ${name}`,
+    showTestimonial: (number) => `Mostrar depoimento ${number}`,
+    openMemory: (country) => `Abrir foto de ${country} em tela cheia`,
+    memoryPhoto: (country) => `Viagem pela ${country}`,
+    profilePhoto: (name) => `Foto de ${name}`,
+  },
+  en: {
+    profile: (name) => `Open ${name}'s profile`,
+    showTestimonial: (number) => `Show testimonial ${number}`,
+    openMemory: (country) => `Open ${country} photo full screen`,
+    memoryPhoto: (country) => `Travel photo from ${country}`,
+    profilePhoto: (name) => `Photo of ${name}`,
+  },
+  "pt-PT": {
+    profile: (name) => `Abrir o perfil de ${name}`,
+    showTestimonial: (number) => `Mostrar testemunho ${number}`,
+    openMemory: (country) => `Abrir foto de ${country} em ecrã inteiro`,
+    memoryPhoto: (country) => `Fotografia de viagem em ${country}`,
+    profilePhoto: (name) => `Foto de ${name}`,
+  },
+  es: {
+    profile: (name) => `Abrir el perfil de ${name}`,
+    showTestimonial: (number) => `Mostrar testimonio ${number}`,
+    openMemory: (country) => `Abrir foto de ${country} a pantalla completa`,
+    memoryPhoto: (country) => `Foto de viaje en ${country}`,
+    profilePhoto: (name) => `Foto de ${name}`,
+  },
+  ja: {
+    profile: (name) => `${name}のプロフィールを開く`,
+    showTestimonial: (number) => `お客様の声 ${number}を表示`,
+    openMemory: (country) => `${country}の写真を全画面で開く`,
+    memoryPhoto: (country) => `${country}への旅行写真`,
+    profilePhoto: (name) => `${name}の写真`,
+  },
+  zh: {
+    profile: (name) => `打开 ${name} 的个人资料`,
+    showTestimonial: (number) => `显示第 ${number} 条评价`,
+    openMemory: (country) => `全屏打开 ${country} 的照片`,
+    memoryPhoto: (country) => `${country}的旅行照片`,
+    profilePhoto: (name) => `${name}的照片`,
+  },
+};
 
 function localizeCurrencyText(value: string, language: Lang) {
   if (language === "pt-BR") return value;
@@ -2309,6 +2401,242 @@ visualTranslationRows.push(
     "仅在 R$50.00 的购买确认后才会开放访问权限。",
   ],
   [
+    "Áudio do vídeo",
+    "Video audio",
+    "Áudio do vídeo",
+    "Audio del video",
+    "動画の音声",
+    "视频音频",
+  ],
+  [
+    "As legendas podem ser escolhidas no botão CC do vídeo.",
+    "Choose subtitles using the CC button on the video.",
+    "As legendas podem ser escolhidas no botão CC do vídeo.",
+    "Puedes elegir los subtítulos con el botón CC del video.",
+    "字幕は動画のCCボタンから選択できます。",
+    "可通过视频上的 CC 按钮选择字幕。",
+  ],
+  [
+    "Seja bem-vindo",
+    "Welcome",
+    "Seja bem-vindo",
+    "Te damos la bienvenida",
+    "ようこそ",
+    "欢迎",
+  ],
+  ["Desativar animações", "Turn off animations", "Desativar animações", "Desactivar animaciones", "アニメーションをオフにする", "关闭动画"],
+  ["Ativar animações", "Turn on animations", "Ativar animações", "Activar animaciones", "アニメーションをオンにする", "开启动画"],
+  ["Animações", "Animations", "Animações", "Animaciones", "アニメーション", "动画"],
+  ["Sem animações", "No animations", "Sem animações", "Sin animaciones", "アニメーションなし", "无动画"],
+  ["Ativar tema claro", "Switch to light theme", "Ativar tema claro", "Activar tema claro", "ライトテーマに切り替え", "切换到浅色主题"],
+  ["Ativar tema escuro", "Switch to dark theme", "Ativar tema escuro", "Activar tema oscuro", "ダークテーマに切り替え", "切换到深色主题"],
+  ["Entrar ou criar conta", "Sign in or create an account", "Entrar ou criar conta", "Iniciar sesión o crear una cuenta", "ログインまたはアカウントを作成", "登录或创建账号"],
+  ["Entrar", "Sign in", "Entrar", "Iniciar sesión", "ログイン", "登录"],
+  ["Abrir menu", "Open menu", "Abrir menu", "Abrir menú", "メニューを開く", "打开菜单"],
+  ["Navegação principal", "Main navigation", "Navegação principal", "Navegación principal", "メインナビゲーション", "主导航"],
+  ["Canais de atendimento", "Contact channels", "Canais de apoio", "Canales de atención", "お問い合わせ窓口", "联系渠道"],
+  ["Abrir Instagram Milhas Rotadas", "Open Milhas Rotadas on Instagram", "Abrir o Instagram da Milhas Rotativas", "Abrir Instagram de Milhas Rotativas", "Milhas RotadasのInstagramを開く", "打开 Milhas Rotadas 的 Instagram"],
+  ["Abrir conversa no WhatsApp", "Open a WhatsApp conversation", "Abrir conversa no WhatsApp", "Abrir conversación en WhatsApp", "WhatsAppで会話を開始", "打开 WhatsApp 对话"],
+  ["Visitar Sky Tech", "Visit Sky Tech", "Visitar a Sky Tech", "Visitar Sky Tech", "Sky Techのサイトを開く", "访问 Sky Tech"],
+  ["Depoimento anterior", "Previous testimonial", "Testemunho anterior", "Testimonio anterior", "前のお客様の声", "上一个评价"],
+  ["Escolher depoimento", "Choose a testimonial", "Escolher testemunho", "Elegir un testimonio", "お客様の声を選択", "选择评价"],
+  ["Próximo depoimento", "Next testimonial", "Testemunho seguinte", "Siguiente testimonio", "次のお客様の声", "下一个评价"],
+  ["Deslize para ver mais histórias", "Swipe to see more stories", "Deslize para ver mais histórias", "Desliza para ver más historias", "スワイプして他のストーリーを見る", "滑动查看更多故事"],
+  ["E-mail", "Email", "E-mail", "Correo electrónico", "メールアドレス", "电子邮件"],
+  ["Senha de acesso", "Password", "Palavra-passe", "Contraseña", "パスワード", "密码"],
+  ["voce@exemplo.com", "you@example.com", "voce@exemplo.com", "tu@ejemplo.com", "you@example.com", "you@example.com"],
+  ["Entrar na plataforma", "Sign in to the platform", "Entrar na plataforma", "Iniciar sesión en la plataforma", "プラットフォームにログイン", "登录平台"],
+  ["Criar minha conta", "Create my account", "Criar a minha conta", "Crear mi cuenta", "アカウントを作成", "创建我的账号"],
+  ["Esqueci minha senha", "I forgot my password", "Esqueci-me da palavra-passe", "Olvidé mi contraseña", "パスワードを忘れた", "忘记密码"],
+  ["ou continue com", "or continue with", "ou continue com", "o continúa con", "または次で続行", "或使用以下方式继续"],
+  ["Continuar com Google", "Continue with Google", "Continuar com o Google", "Continuar con Google", "Googleで続行", "使用 Google 继续"],
+  ["Confirmo que tenho 18 anos ou que possuo autorização do meu responsável legal para criar uma conta ou realizar uma compra.", "I confirm that I am 18 or older, or that I have my legal guardian's permission to create an account or make a purchase.", "Confirmo que tenho 18 anos ou autorização do meu representante legal para criar uma conta ou fazer uma compra.", "Confirmo que tengo 18 años o la autorización de mi tutor legal para crear una cuenta o realizar una compra.", "18歳以上であるか、アカウント作成または購入について法定保護者の許可を得ていることを確認します。", "我确认自己已满18岁，或已获得法定监护人许可创建账号或进行购买。"],
+  ["RECUPERAÇÃO SEGURA", "SECURE RECOVERY", "RECUPERAÇÃO SEGURA", "RECUPERACIÓN SEGURA", "安全なアカウント復旧", "安全恢复"],
+  ["Senha atualizada", "Password updated", "Palavra-passe atualizada", "Contraseña actualizada", "パスワードを更新しました", "密码已更新"],
+  ["Sua nova senha foi salva. Entre novamente para continuar sua jornada.", "Your new password has been saved. Sign in again to continue your journey.", "A sua nova palavra-passe foi guardada. Volte a iniciar sessão para continuar a sua jornada.", "Tu nueva contraseña se ha guardado. Inicia sesión de nuevo para continuar tu recorrido.", "新しいパスワードを保存しました。再度ログインして続行してください。", "新密码已保存。请重新登录以继续。"],
+  ["Entrar com a nova senha", "Sign in with your new password", "Entrar com a nova palavra-passe", "Iniciar sesión con la nueva contraseña", "新しいパスワードでログイン", "使用新密码登录"],
+  ["Defina uma nova senha", "Set a new password", "Defina uma nova palavra-passe", "Define una nueva contraseña", "新しいパスワードを設定", "设置新密码"],
+  ["Use uma senha exclusiva, com pelo menos 8 caracteres.", "Use a unique password with at least 8 characters.", "Use uma palavra-passe exclusiva com, pelo menos, 8 caracteres.", "Usa una contraseña única de al menos 8 caracteres.", "8文字以上の他で使っていないパスワードを入力してください。", "请使用至少8个字符的专属密码。"],
+  ["Nova senha", "New password", "Nova palavra-passe", "Nueva contraseña", "新しいパスワード", "新密码"],
+  ["Confirmar nova senha", "Confirm new password", "Confirmar nova palavra-passe", "Confirmar nueva contraseña", "新しいパスワードを確認", "确认新密码"],
+  ["Atualizar senha", "Update password", "Atualizar palavra-passe", "Actualizar contraseña", "パスワードを更新", "更新密码"],
+  ["Recupere seu acesso", "Recover your account", "Recupere o seu acesso", "Recupera tu acceso", "アカウントを復旧", "找回账号"],
+  ["Abra o link mais recente enviado ao seu e-mail para continuar.", "Open the latest link sent to your email to continue.", "Abra a ligação mais recente enviada para o seu e-mail para continuar.", "Abre el enlace más reciente que enviamos a tu correo para continuar.", "続行するには、メールに届いた最新のリンクを開いてください。", "请打开发送到邮箱的最新链接以继续。"],
+  ["Verificando o link seguro…", "Checking the secure link…", "A verificar a ligação segura…", "Verificando el enlace seguro…", "安全なリンクを確認中…", "正在验证安全链接…"],
+  ["Voltar para entrar", "Back to sign in", "Voltar ao início de sessão", "Volver al inicio de sesión", "ログインに戻る", "返回登录"],
+  ["SUA JORNADA", "YOUR JOURNEY", "A SUA JORNADA", "TU VIAJE", "あなたの旅", "你的旅程"],
+  ["Compra confirmada.", "Purchase confirmed.", "Compra confirmada.", "Compra confirmada.", "購入が確認されました。", "购买已确认。"],
+  ["Curso liberado.", "Course unlocked.", "Curso desbloqueado.", "Curso desbloqueado.", "コースが利用可能になりました。", "课程已解锁。"],
+  ["Você conclui o pagamento protegido pela Kiwify.", "Complete your secure payment through Kiwify.", "Conclui o pagamento protegido pela Kiwify.", "Completa el pago protegido a través de Kiwify.", "Kiwifyで安全な支払いを完了します。", "通过 Kiwify 完成安全付款。"],
+  ["Confirmamos a compra diretamente com o evento seguro da plataforma.", "We confirm your purchase directly through the platform's secure event.", "Confirmamos a compra diretamente através do evento seguro da plataforma.", "Confirmamos la compra directamente mediante el evento seguro de la plataforma.", "プラットフォームの安全なイベントを通じて購入を確認します。", "我们通过平台的安全事件直接确认购买。"],
+  ["Seu painel, aulas, ferramentas, missões e perfil são liberados.", "Your dashboard, lessons, tools, missions, and profile are unlocked.", "O seu painel, aulas, ferramentas, missões e perfil são desbloqueados.", "Tu panel, clases, herramientas, misiones y perfil quedan desbloqueados.", "ダッシュボード、レッスン、ツール、ミッション、プロフィールが利用可能になります。", "你的面板、课程、工具、任务和个人资料将被解锁。"],
+  ["Nenhum acesso é liberado apenas por um link de redirecionamento.", "Access is never granted by a redirect link alone.", "O acesso nunca é concedido apenas através de uma ligação de redirecionamento.", "El acceso nunca se concede solo mediante un enlace de redirección.", "リダイレクトリンクだけでアクセスが許可されることはありません。", "不会仅凭重定向链接授予访问权限。"],
+  ["Bem-vindo de volta", "Welcome back", "Boas-vindas", "Te damos la bienvenida", "お帰りなさい", "欢迎回来"],
+  ["Comece sua jornada", "Start your journey", "Comece a sua jornada", "Comienza tu recorrido", "学習を始めましょう", "开启你的旅程"],
+  ["Continue de onde você parou.", "Pick up where you left off.", "Continue de onde parou.", "Continúa donde lo dejaste.", "前回の続きから始めましょう。", "从上次停下的地方继续。"],
+  ["Crie seu cadastro gratuito em poucos minutos.", "Create your free account in just a few minutes.", "Crie a sua conta gratuita em poucos minutos.", "Crea tu cuenta gratis en pocos minutos.", "数分で無料アカウントを作成できます。", "只需几分钟即可创建免费账号。"],
+  ["ACESSO AO CURSO COMPLETO", "FULL COURSE ACCESS", "ACESSO AO CURSO COMPLETO", "ACCESO AL CURSO COMPLETO", "全コースへのアクセス", "完整课程访问权限"],
+  ["Invista no seu próximo destino.", "Invest in your next destination.", "Invista no seu próximo destino.", "Invierte en tu próximo destino.", "次の旅先に投資しましょう。", "为下一次旅行做好准备。"],
+  ["Valor do acesso", "Access price", "Preço do acesso", "Precio del acceso", "アクセス料金", "访问价格"],
+  ["NÃO ATRIBUÍDO", "NOT SET", "NÃO ATRIBUÍDO", "NO ASIGNADO", "未設定", "未设置"],
+  ["Formas de pagamento", "Payment methods", "Métodos de pagamento", "Métodos de pago", "お支払い方法", "付款方式"],
+  ["recomendado", "recommended", "recomendado", "recomendado", "おすすめ", "推荐"],
+  ["Aprovação imediata • acesso na hora", "Instant approval • access right away", "Aprovação imediata • acesso imediato", "Aprobación inmediata • acceso al instante", "即時承認 • すぐに利用可能", "即时确认 • 立即访问"],
+  ["PRONTO PARA COMEÇAR?", "READY TO BEGIN?", "PRONTO PARA COMEÇAR?", "¿LISTO PARA EMPEZAR?", "始める準備はできましたか？", "准备好开始了吗？"],
+  ["Transforme o próximo destino em um plano possível.", "Turn your next destination into an achievable plan.", "Transforme o próximo destino num plano possível.", "Convierte tu próximo destino en un plan posible.", "次の目的地を実現可能な計画にしましょう。", "把下一个目的地变成可实现的计划。"],
+  ["Pagamento seguro, acesso liberado após a confirmação e criação da sua conta.", "Secure payment, access after confirmation, and account setup.", "Pagamento seguro, acesso após a confirmação e criação da sua conta.", "Pago seguro, acceso tras la confirmación y creación de tu cuenta.", "安全な支払い、確認後のアクセス、アカウント作成。", "安全付款、确认后开通访问权限并创建账号。"],
+  ["Quero começar agora", "Get started now", "Quero começar agora", "Quiero empezar ahora", "今すぐ始める", "立即开始"],
+  ["SEU PRIMEIRO ACESSO", "YOUR FIRST SIGN-IN", "O SEU PRIMEIRO ACESSO", "TU PRIMER ACCESO", "初回アクセス", "首次访问"],
+  ["Crie seu perfil", "Create your profile", "Crie o seu perfil", "Crea tu perfil", "プロフィールを作成", "创建个人资料"],
+  ["Escolha como quer aparecer na plataforma. Seu e-mail de acesso permanece protegido e não pode ser alterado aqui.", "Choose how you appear on the platform. Your sign-in email stays protected and cannot be changed here.", "Escolha como pretende aparecer na plataforma. O seu e-mail de acesso permanece protegido e não pode ser alterado aqui.", "Elige cómo quieres aparecer en la plataforma. Tu correo de acceso está protegido y no se puede cambiar aquí.", "プラットフォームで表示する名前を設定してください。ログイン用メールアドレスは保護されており、ここでは変更できません。", "选择你在平台上的显示方式。登录邮箱受保护，无法在此更改。"],
+  ["Salvando…", "Saving…", "A guardar…", "Guardando…", "保存中…", "正在保存…"],
+  ["Saindo da conta", "Signing out", "A terminar sessão", "Cerrando sesión", "ログアウト中", "正在退出账号"],
+  ["Saindo da conta…", "Signing out…", "A terminar sessão…", "Cerrando sesión…", "ログアウト中…", "正在退出账号…"],
+  ["Sair da conta", "Sign out", "Terminar sessão", "Cerrar sesión", "ログアウト", "退出账号"],
+  ["Isso não apaga sua conta.", "This does not delete your account.", "Isto não elimina a sua conta.", "Esto no elimina tu cuenta.", "アカウントは削除されません。", "这不会删除你的账号。"],
+  ["Trocar foto", "Change photo", "Alterar foto", "Cambiar foto", "写真を変更", "更换照片"],
+  ["Enviando…", "Uploading…", "A enviar…", "Subiendo…", "アップロード中…", "正在上传…"],
+  ["PERFIL DO ALUNO", "STUDENT PROFILE", "PERFIL DO ALUNO", "PERFIL DEL ESTUDIANTE", "受講者プロフィール", "学员资料"],
+  ["Perfil personalizado", "Personalized profile", "Perfil personalizado", "Perfil personalizado", "カスタムプロフィール", "个性化资料"],
+  ["Escolha da foto principal", "Choose the main profile photo", "Escolha da foto principal", "Elegir la foto principal", "メインのプロフィール写真を選択", "选择主要头像"],
+  ["FOTO PRINCIPAL", "PROFILE PHOTO", "FOTO PRINCIPAL", "FOTO PRINCIPAL", "プロフィール写真", "个人头像"],
+  ["Qual foto deve ficar fixa?", "Which photo should be your default?", "Que foto deve ficar definida?", "¿Qué foto quieres dejar como principal?", "どの写真をメインにしますか？", "要将哪张照片设为默认？"],
+  ["Escolha a imagem que aparece no seu perfil ao entrar na plataforma.", "Choose the image shown on your profile when you sign in.", "Escolha a imagem que aparece no seu perfil ao entrar na plataforma.", "Elige la imagen que aparecerá en tu perfil al entrar en la plataforma.", "ログイン時にプロフィールに表示する画像を選択してください。", "选择登录平台时显示在个人资料中的图片。"],
+  ["Foto da conta Google", "Google account photo", "Foto da conta Google", "Foto de la cuenta de Google", "Googleアカウントの写真", "Google 账号头像"],
+  ["Usar como foto principal", "Use as profile photo", "Usar como foto principal", "Usar como foto principal", "プロフィール写真として使用", "设为头像"],
+  ["Não disponível neste login", "Not available for this sign-in", "Não disponível neste início de sessão", "No disponible con este inicio de sesión", "このログインでは利用できません", "当前登录方式不可用"],
+  ["Foto enviada ao perfil", "Uploaded profile photo", "Foto carregada no perfil", "Foto subida al perfil", "アップロードしたプロフィール写真", "已上传的头像"],
+  ["Envie uma foto para usar esta opção", "Upload a photo to use this option", "Carregue uma foto para usar esta opção", "Sube una foto para usar esta opción", "このオプションを使うには写真をアップロードしてください", "上传照片以使用此选项"],
+  ["DADOS PESSOAIS", "PERSONAL DETAILS", "DADOS PESSOAIS", "DATOS PERSONALES", "個人情報", "个人信息"],
+  ["Seu perfil", "Your profile", "O seu perfil", "Tu perfil", "プロフィール", "个人资料"],
+  ["O e-mail é vinculado ao login e não pode ser editado nesta área.", "Your email is linked to your sign-in and cannot be edited here.", "O e-mail está associado ao início de sessão e não pode ser editado aqui.", "El correo está vinculado al inicio de sesión y no se puede editar aquí.", "メールアドレスはログインに紐づいているため、ここでは変更できません。", "邮箱与登录账号绑定，无法在此处修改。"],
+  ["Salvar alterações", "Save changes", "Guardar alterações", "Guardar cambios", "変更を保存", "保存更改"],
+  ["INTERNACIONAL", "LANGUAGE", "INTERNACIONAL", "IDIOMA", "言語", "语言"],
+  ["Programas favoritos", "Favorite programs", "Programas favoritos", "Programas favoritos", "お気に入りプログラム", "收藏的计划"],
+  ["Escolha os programas que você quer acompanhar.", "Choose the programs you want to follow.", "Escolha os programas que pretende acompanhar.", "Elige los programas que quieres seguir.", "フォローするプログラムを選択してください。", "选择你想关注的计划。"],
+  ["Apresentação da Milhas Rotadas", "Milhas Rotadas presentation", "Apresentação da Milhas Rotativas", "Presentación de Milhas Rotativas", "Milhas Rotadasの紹介", "Milhas Rotadas 介绍"],
+  ["Reproduzir aula", "Play lesson", "Reproduzir aula", "Reproducir lección", "レッスンを再生", "播放课程"],
+  ["Documentos de viagem", "Travel documents", "Documentos de viagem", "Documentos de viaje", "旅行書類", "旅行资料"],
+  ["PDFs traduzidos", "Translated PDFs", "PDFs traduzidos", "PDF traducidos", "翻訳済みPDF", "已翻译的 PDF"],
+  ["Buscar programa", "Search program", "Pesquisar programa", "Buscar programa", "プログラムを検索", "搜索计划"],
+  ["Foto ampliada", "Enlarged photo", "Foto ampliada", "Foto ampliada", "拡大写真", "放大照片"],
+  ["Fechar foto", "Close photo", "Fechar foto", "Cerrar foto", "写真を閉じる", "关闭照片"],
+  ["Foto anterior", "Previous photo", "Foto anterior", "Foto anterior", "前の写真", "上一张照片"],
+  ["Próxima foto", "Next photo", "Próxima foto", "Siguiente foto", "次の写真", "下一张照片"],
+  ["Aguarde", "Please wait", "Aguarde", "Espera", "お待ちください", "请稍候"],
+  ["Perfil completo! Missão concluída: +20 XP.", "Profile complete! Mission completed: +20 XP.", "Perfil completo! Missão concluída: +20 XP.", "¡Perfil completo! Misión completada: +20 XP.", "プロフィール完了！ミッション達成：+20 XP。", "个人资料已完成！任务完成：+20 XP。"],
+  ["Perfil salvo com segurança.", "Profile saved securely.", "Perfil guardado em segurança.", "Perfil guardado de forma segura.", "プロフィールを安全に保存しました。", "个人资料已安全保存。"],
+  ["resultado real", "real result", "resultado real", "resultado real", "実際の成果", "真实成果"],
+  ["O limite de e-mails do projeto foi atingido. Aguarde até uma hora e tente novamente.", "The project's email sending limit has been reached. Wait up to an hour and try again.", "O limite de envio de e-mails do projeto foi atingido. Aguarde até uma hora e tente novamente.", "Se alcanzó el límite de envío de correos del proyecto. Espera hasta una hora e inténtalo de nuevo.", "プロジェクトのメール送信上限に達しました。最大1時間待ってから再試行してください。", "项目邮件发送次数已达上限，请等待最多一小时后重试。"],
+  ["Mensagem de viajante sobre realizar uma viagem em família", "Traveler's story about taking a family trip", "Testemunho de viajante sobre fazer uma viagem em família", "Historia de un viajero sobre un viaje en familia", "家族旅行を実現した旅行者のメッセージ", "关于实现家庭旅行的旅客分享"],
+  ["Mensagem de viajante sobre colocar uma estratégia em prática", "Traveler's story about putting a strategy into practice", "Testemunho de viajante sobre aplicar uma estratégia", "Historia de un viajero sobre poner en práctica una estrategia", "戦略を実践した旅行者のメッセージ", "关于实践旅行策略的旅客分享"],
+  ["Mensagem de viajante sobre aprender a usar melhor o cartão", "Traveler's story about learning to use a card better", "Testemunho de viajante sobre aprender a usar melhor o cartão", "Historia de un viajero sobre aprender a usar mejor su tarjeta", "カードをより上手に使う方法を学んだ旅行者のメッセージ", "关于学会更好使用银行卡的旅客分享"],
+  ["Mensagem de viajante sobre transferência de pontos", "Traveler's story about transferring points", "Testemunho de viajante sobre transferir pontos", "Historia de un viajero sobre transferir puntos", "ポイント移行についての旅行者のメッセージ", "关于积分转移的旅客分享"],
+  ["Mensagem de viajante sobre realizar o primeiro cruzeiro", "Traveler's story about taking a first cruise", "Testemunho de viajante sobre fazer o primeiro cruzeiro", "Historia de un viajero sobre su primer crucero", "初めてのクルーズを実現した旅行者のメッセージ", "关于实现首次邮轮旅行的旅客分享"],
+  ["HISTÓRIA", "STORY", "HISTÓRIA", "HISTORIA", "ストーリー", "故事"],
+  ["Olá,", "Hello,", "Olá,", "Hola,", "こんにちは、", "你好，"],
+  [". Identificamos sua conta e a confirmação do pagamento. Você pode continuar exatamente de onde parou.", ". We found your account and confirmed the payment. You can pick up right where you left off.", ". Identificámos a sua conta e a confirmação do pagamento. Pode continuar exatamente de onde parou.", ". Hemos identificado tu cuenta y confirmado el pago. Puedes continuar justo donde lo dejaste.", "さんのアカウントとお支払いを確認しました。前回の続きからご利用いただけます。", "已确认你的账号和付款。你可以从上次停下的地方继续。"],
+  ["Estamos verificando", "We are checking", "Estamos a verificar", "Estamos verificando", "確認しています", "正在验证"],
+  ["Português (Brasil) · voz original", "Brazilian Portuguese · original audio", "Português (Brasil) · áudio original", "Portugués (Brasil) · audio original", "ブラジルポルトガル語 · オリジナル音声", "巴西葡萄牙语 · 原声"],
+  ["O acesso seguro está sendo configurado. Tente novamente em instantes.", "Secure access is being set up. Please try again shortly.", "O acesso seguro está a ser configurado. Tente novamente dentro de instantes.", "Estamos configurando el acceso seguro. Inténtalo de nuevo en breve.", "安全なアクセスを設定中です。しばらくしてからもう一度お試しください。", "正在配置安全访问，请稍后重试。"],
+  ["A foto da conta Google não está disponível neste login.", "The Google account photo is not available for this sign-in.", "A foto da conta Google não está disponível neste início de sessão.", "La foto de la cuenta de Google no está disponible con este inicio de sesión.", "このログインではGoogleアカウントの写真を利用できません。", "当前登录方式无法使用 Google 账号头像。"],
+  ["A recuperação de senha está sendo configurada. Tente novamente em instantes.", "Password recovery is being set up. Please try again shortly.", "A recuperação da palavra-passe está a ser configurada. Tente novamente dentro de instantes.", "Estamos configurando la recuperación de contraseña. Inténtalo de nuevo en breve.", "パスワード復旧を設定中です。しばらくしてからもう一度お試しください。", "正在配置密码找回功能，请稍后重试。"],
+  ["As senhas não conferem. Verifique e tente novamente.", "The passwords do not match. Check them and try again.", "As palavras-passe não coincidem. Verifique e tente novamente.", "Las contraseñas no coinciden. Revísalas e inténtalo de nuevo.", "パスワードが一致しません。確認してもう一度お試しください。", "两次输入的密码不一致，请检查后重试。"],
+  ["Confira seu e-mail para confirmar sua conta e depois entre na plataforma.", "Check your email to confirm your account, then sign in to the platform.", "Verifique o seu e-mail para confirmar a conta e, depois, entre na plataforma.", "Revisa tu correo para confirmar la cuenta y luego inicia sesión en la plataforma.", "メールでアカウントを確認してから、プラットフォームにログインしてください。", "请查看邮箱以确认账号，然后登录平台。"],
+  ["Envie uma foto pelo perfil antes de escolhê-la.", "Upload a photo from your profile before selecting it.", "Carregue uma foto através do perfil antes de a selecionar.", "Sube una foto desde tu perfil antes de seleccionarla.", "プロフィールから写真をアップロードしてから選択してください。", "请先在个人资料中上传照片，再进行选择。"],
+  ["Escolha a resposta correta para concluir o quiz.", "Choose the correct answer to complete the quiz.", "Escolha a resposta correta para concluir o quiz.", "Elige la respuesta correcta para completar el cuestionario.", "クイズを完了するには正しい答えを選択してください。", "请选择正确答案以完成测验。"],
+  ["Escolha uma imagem JPG, PNG ou WebP de até 2 MB.", "Choose a JPG, PNG, or WebP image up to 2 MB.", "Escolha uma imagem JPG, PNG ou WebP até 2 MB.", "Elige una imagen JPG, PNG o WebP de hasta 2 MB.", "2 MB以下のJPG、PNG、またはWebP画像を選択してください。", "请选择不超过2 MB的 JPG、PNG 或 WebP 图片。"],
+  ["Escolha uma senha diferente da anterior.", "Choose a password different from the previous one.", "Escolha uma palavra-passe diferente da anterior.", "Elige una contraseña distinta de la anterior.", "以前とは異なるパスワードを設定してください。", "请设置一个不同于之前的密码。"],
+  ["Esta conta já existe. Entre com sua senha ou use 'Esqueci minha senha'.", "This account already exists. Sign in with your password or select 'I forgot my password'.", "Esta conta já existe. Entre com a sua palavra-passe ou selecione 'Esqueci-me da palavra-passe'.", "Esta cuenta ya existe. Inicia sesión con tu contraseña o selecciona 'Olvidé mi contraseña'.", "このアカウントはすでに存在します。パスワードでログインするか、「パスワードを忘れた」を選択してください。", "此账号已存在。请使用密码登录，或选择“忘记密码”。"],
+  ["Esta missão já foi concluída.", "This mission is already complete.", "Esta missão já foi concluída.", "Esta misión ya está completada.", "このミッションはすでに完了しています。", "此任务已完成。"],
+  ["Este link de recuperação expirou ou já foi usado. Solicite um novo link.", "This recovery link has expired or was already used. Request a new link.", "Esta ligação de recuperação expirou ou já foi utilizada. Solicite uma nova ligação.", "Este enlace de recuperación ha caducado o ya se ha usado. Solicita uno nuevo.", "この復旧リンクは期限切れか、すでに使用されています。新しいリンクをリクエストしてください。", "此恢复链接已过期或已使用，请重新获取链接。"],
+  ["Informe seu e-mail para receber o link de recuperação.", "Enter your email to receive the recovery link.", "Indique o seu e-mail para receber a ligação de recuperação.", "Introduce tu correo para recibir el enlace de recuperación.", "復旧リンクを受け取るメールアドレスを入力してください。", "请输入邮箱以接收恢复链接。"],
+  ["Informe seu nome de usuário e seu nome completo.", "Enter your username and full name.", "Indique o seu nome de utilizador e o seu nome completo.", "Introduce tu nombre de usuario y tu nombre completo.", "ユーザー名と氏名を入力してください。", "请输入用户名和全名。"],
+  ["Muitas solicitações de recuperação foram feitas. Aguarde um minuto e tente novamente.", "Too many recovery requests were made. Wait one minute and try again.", "Foram feitos demasiados pedidos de recuperação. Aguarde um minuto e tente novamente.", "Se han realizado demasiadas solicitudes de recuperación. Espera un minuto e inténtalo de nuevo.", "復旧リクエストが多すぎます。1分待ってからもう一度お試しください。", "恢复请求过多，请等待一分钟后重试。"],
+  ["Não foi possível atualizar a senha agora. Tente novamente em alguns instantes.", "We could not update the password right now. Please try again shortly.", "Não foi possível atualizar a palavra-passe agora. Tente novamente dentro de instantes.", "No se pudo actualizar la contraseña. Inténtalo de nuevo en breve.", "現在パスワードを更新できません。しばらくしてからもう一度お試しください。", "目前无法更新密码，请稍后重试。"],
+  ["Não foi possível carregar seu perfil agora.", "We could not load your profile right now.", "Não foi possível carregar o seu perfil agora.", "No se pudo cargar tu perfil en este momento.", "現在プロフィールを読み込めませんでした。", "目前无法加载个人资料。"],
+  ["Não foi possível encerrar a sessão agora. Tente novamente.", "We could not end your session right now. Please try again.", "Não foi possível terminar a sessão agora. Tente novamente.", "No se pudo cerrar la sesión. Inténtalo de nuevo.", "現在ログアウトできません。もう一度お試しください。", "目前无法结束会话，请重试。"],
+  ["Não foi possível enviar a foto agora. Tente novamente.", "We could not upload the photo right now. Please try again.", "Não foi possível enviar a foto agora. Tente novamente.", "No se pudo subir la foto. Inténtalo de nuevo.", "現在写真をアップロードできません。もう一度お試しください。", "目前无法上传照片，请重试。"],
+  ["Não foi possível iniciar a recuperação agora. Tente novamente em alguns instantes.", "We could not start recovery right now. Please try again shortly.", "Não foi possível iniciar a recuperação agora. Tente novamente dentro de instantes.", "No se pudo iniciar la recuperación. Inténtalo de nuevo en breve.", "現在アカウント復旧を開始できません。しばらくしてからもう一度お試しください。", "目前无法开始恢复，请稍后重试。"],
+  ["Não foi possível acessar sua conta agora. Verifique o e-mail e a senha e tente novamente.", "We could not sign you in right now. Check your email and password, then try again.", "Não foi possível aceder à sua conta agora. Verifique o e-mail e a palavra-passe e tente novamente.", "No se pudo acceder a tu cuenta. Comprueba el correo y la contraseña e inténtalo de nuevo.", "現在アカウントにログインできません。メールアドレスとパスワードを確認して、もう一度お試しください。", "目前无法登录账号，请检查邮箱和密码后重试。"],
+  ["Não foi possível iniciar com Google. Confira a configuração e tente novamente.", "We could not start Google sign-in. Check the configuration and try again.", "Não foi possível iniciar sessão com o Google. Verifique a configuração e tente novamente.", "No se pudo iniciar sesión con Google. Comprueba la configuración e inténtalo de nuevo.", "Googleログインを開始できませんでした。設定を確認してもう一度お試しください。", "无法启动 Google 登录，请检查配置后重试。"],
+  ["Não foi possível registrar a resposta agora.", "We could not record your answer right now.", "Não foi possível registar a resposta agora.", "No se pudo registrar tu respuesta en este momento.", "現在回答を記録できませんでした。", "目前无法记录答案。"],
+  ["Não foi possível registrar esta missão agora. Tente novamente.", "We could not record this mission right now. Please try again.", "Não foi possível registar esta missão agora. Tente novamente.", "No se pudo registrar esta misión. Inténtalo de nuevo.", "現在このミッションを記録できませんでした。もう一度お試しください。", "目前无法记录此任务，请重试。"],
+  ["Não foi possível sair da conta agora. Tente novamente.", "We could not sign you out right now. Please try again.", "Não foi possível terminar sessão agora. Tente novamente.", "No se pudo cerrar la sesión. Inténtalo de nuevo.", "現在ログアウトできません。もう一度お試しください。", "目前无法退出账号，请重试。"],
+  ["Não foi possível salvar seu perfil agora. Tente novamente.", "We could not save your profile right now. Please try again.", "Não foi possível guardar o seu perfil agora. Tente novamente.", "No se pudo guardar tu perfil. Inténtalo de nuevo.", "現在プロフィールを保存できません。もう一度お試しください。", "目前无法保存个人资料，请重试。"],
+  ["Não foi possível salvar sua foto principal agora. Tente novamente.", "We could not save your profile photo right now. Please try again.", "Não foi possível guardar a sua foto principal agora. Tente novamente.", "No se pudo guardar tu foto principal. Inténtalo de nuevo.", "現在メイン写真を保存できません。もう一度お試しください。", "目前无法保存头像，请重试。"],
+  ["Não foi possível verificar sua resposta agora. Tente novamente.", "We could not check your answer right now. Please try again.", "Não foi possível verificar a sua resposta agora. Tente novamente.", "No se pudo comprobar tu respuesta. Inténtalo de nuevo.", "現在回答を確認できませんでした。もう一度お試しください。", "目前无法验证答案，请重试。"],
+  ["O acesso seguro está sendo configurado. Tente novamente em instantes.", "Secure access is being set up. Please try again shortly.", "O acesso seguro está a ser configurado. Tente novamente dentro de instantes.", "Estamos configurando el acceso seguro. Inténtalo de nuevo en breve.", "安全なアクセスを設定中です。しばらくしてからもう一度お試しください。", "正在配置安全访问，请稍后重试。"],
+  ["O envio do e-mail está temporariamente indisponível. Tente novamente em alguns minutos.", "Email delivery is temporarily unavailable. Please try again in a few minutes.", "O envio de e-mails está temporariamente indisponível. Tente novamente dentro de alguns minutos.", "El envío de correo no está disponible temporalmente. Inténtalo de nuevo en unos minutos.", "メール送信は一時的に利用できません。数分後にもう一度お試しください。", "邮件发送暂时不可用，请几分钟后重试。"],
+  ["Preencha seu e-mail e uma senha de acesso.", "Enter your email and password.", "Preencha o seu e-mail e uma palavra-passe.", "Introduce tu correo y una contraseña.", "メールアドレスとパスワードを入力してください。", "请填写邮箱和密码。"],
+  ["Se houver uma conta com este e-mail, enviaremos um link seguro para redefinir a senha.", "If an account exists for this email, we will send a secure password reset link.", "Se existir uma conta com este e-mail, enviaremos uma ligação segura para redefinir a palavra-passe.", "Si existe una cuenta con este correo, enviaremos un enlace seguro para restablecer la contraseña.", "このメールアドレスのアカウントが存在する場合、パスワード再設定用の安全なリンクを送信します。", "如果此邮箱对应一个账号，我们会发送安全的密码重置链接。"],
+  ["Sua tentativa está bloqueada. Aguarde para tentar novamente.", "Your attempt is blocked. Please wait before trying again.", "A sua tentativa está bloqueada. Aguarde antes de tentar novamente.", "Tu intento está bloqueado. Espera antes de volver a intentarlo.", "操作がブロックされています。再試行する前にお待ちください。", "你的尝试已被暂停，请稍后再试。"],
+  ["Use uma senha com pelo menos 8 caracteres.", "Use a password with at least 8 characters.", "Use uma palavra-passe com, pelo menos, 8 caracteres.", "Usa una contraseña de al menos 8 caracteres.", "8文字以上のパスワードを入力してください。", "密码至少需要8个字符。"],
+  ["Assim que a Kiwify confirmar a compra, seu acesso completo será associado ao e-mail usado no checkout.", "Once Kiwify confirms your purchase, full access will be linked to the email used at checkout.", "Assim que a Kiwify confirmar a compra, o seu acesso completo será associado ao e-mail usado no checkout.", "Cuando Kiwify confirme la compra, el acceso completo se asociará al correo utilizado en el pago.", "Kiwifyで購入が確認されると、チェックアウト時のメールアドレスに全アクセス権が紐づきます。", "Kiwify 确认购买后，完整访问权限将关联到结账时使用的邮箱。"],
+  ["ACESSO LIBERADO", "ACCESS GRANTED", "ACESSO LIBERTADO", "ACCESO HABILITADO", "アクセス許可済み", "已开通访问权限"],
+  ["CHECKOUT SEGURO", "SECURE CHECKOUT", "CHECKOUT SEGURO", "PAGO SEGURO", "安全なチェックアウト", "安全结账"],
+  ["CONFIRMAÇÃO DE ACESSO", "ACCESS CONFIRMATION", "CONFIRMAÇÃO DE ACESSO", "CONFIRMACIÓN DE ACCESO", "アクセス確認", "访问确认"],
+  ["Confirmação segura", "Secure confirmation", "Confirmação segura", "Confirmación segura", "安全な確認", "安全确认"],
+  ["Conta reconhecida", "Account recognized", "Conta reconhecida", "Cuenta reconocida", "アカウントを確認しました", "已识别账号"],
+  ["CONTA RECONHECIDA", "ACCOUNT RECOGNIZED", "CONTA RECONHECIDA", "CUENTA RECONOCIDA", "アカウントを確認しました", "已识别账号"],
+  ["Compra concluída", "Purchase complete", "Compra concluída", "Compra completada", "購入完了", "购买完成"],
+  ["Compra confirmada", "Purchase confirmed", "Compra confirmada", "Compra confirmada", "購入確認済み", "购买已确认"],
+  ["Continuar para o curso", "Continue to the course", "Continuar para o curso", "Continuar al curso", "コースへ進む", "继续前往课程"],
+  ["Criar ou acessar minha conta", "Create an account or sign in", "Criar ou aceder à minha conta", "Crear una cuenta o iniciar sesión", "アカウントを作成またはログイン", "创建账号或登录"],
+  ["Nova tentativa bloqueada por 24 horas.", "Another attempt is blocked for 24 hours.", "Nova tentativa bloqueada durante 24 horas.", "Se bloqueará otro intento durante 24 horas.", "再試行は24時間ブロックされています。", "再次尝试已被暂停24小时。"],
+  ["Use exatamente o mesmo e-mail informado no pagamento.", "Use the exact same email address used for payment.", "Use exatamente o mesmo e-mail indicado no pagamento.", "Usa exactamente el mismo correo indicado al pagar.", "お支払い時に使用したものと同じメールアドレスを入力してください。", "请使用付款时填写的同一邮箱。"],
+  ["Usamos a mesma conta e o mesmo e-mail informados no pagamento.", "We use the same account and email address provided during payment.", "Usamos a mesma conta e o mesmo e-mail indicados no pagamento.", "Usamos la misma cuenta y el mismo correo indicados al pagar.", "お支払い時に登録された同じアカウントとメールアドレスを使用します。", "我们使用付款时提供的同一账号和邮箱。"],
+  ["Seu acesso permanece vinculado à sua conta. Não é preciso criar um novo cadastro.", "Your access remains linked to your account. You do not need to create another account.", "O seu acesso permanece associado à sua conta. Não precisa de criar outro registo.", "Tu acceso sigue vinculado a tu cuenta. No necesitas crear otra cuenta.", "アクセス権はアカウントに紐づいたままです。新しい登録は不要です。", "访问权限仍与你的账号关联，无需重新注册。"],
+  ["Seu navegador não suporta a reprodução deste vídeo.", "Your browser does not support video playback.", "O seu navegador não suporta a reprodução deste vídeo.", "Tu navegador no admite la reproducción de este vídeo.", "お使いのブラウザーはこの動画の再生に対応していません。", "你的浏览器不支持播放此视频。"],
+  ["Como acumular", "How to earn", "Como acumular", "Cómo acumular", "貯め方", "如何累积"],
+  ["Desafio final", "Final challenge", "Desafio final", "Desafío final", "最終チャレンジ", "最终挑战"],
+  ["Primeira projeção", "First estimate", "Primeira projeção", "Primera proyección", "最初の予測", "首次估算"],
+  ["Equipe", "Team", "Equipa", "Equipo", "チーム", "团队"],
+  ["Ir para o site", "Go to the website", "Ir para o site", "Ir al sitio web", "ウェブサイトへ移動", "前往网站"],
+  ["Esta é a experiência", "This is the experience", "Esta é a experiência", "Esta es la experiencia", "これが体験です", "这就是体验"],
+  ["pronto para você.", "ready for you.", "pronto para si.", "lista para ti.", "準備ができています。", "已为你准备就绪。"],
+  ["seu pagamento.", "your payment.", "o seu pagamento.", "tu pago.", "お支払い。", "你的付款。"],
+  ["para escolher outra alternativa.", "to choose another option.", "para escolher outra alternativa.", "para elegir otra opción.", "別の方法を選択してください。", "以选择其他方案。"],
+  ["em confirmação.", "pending confirmation.", "em confirmação.", "pendiente de confirmación.", "確認待ちです。", "等待确认。"],
+  ["Seu acesso está", "Your access is", "O seu acesso está", "Tu acceso está", "アクセスは", "你的访问权限"],
+  ["Seu curso já está", "Your course is already", "O seu curso já está", "Tu curso ya está", "コースはすでに", "你的课程已经"],
+  ["XP acumulados nesta jornada", "XP earned on this journey", "XP acumulados nesta jornada", "XP acumulados en este recorrido", "この学習で獲得したXP", "本次旅程中获得的 XP"],
+  ["XP para o próximo nível.", "XP to the next level.", "XP para o próximo nível.", "XP para el siguiente nivel.", "次のレベルまでのXP。", "升级所需 XP。"],
+  ["carrossel", "carousel", "carrossel", "carrusel", "カルーセル", "轮播"],
+  ["Abrir foto", "Open photo", "Abrir foto", "Abrir foto", "写真を開く", "打开照片"],
+  ["Nível", "Level", "Nível", "Nivel", "レベル", "等级"],
+  ["Curso", "Course", "Curso", "Curso", "講座", "课程"],
+  ["Módulo", "Module", "Módulo", "Módulo", "モジュール", "模块"],
+  ["Aula", "Lesson", "Aula", "Lección", "レッスン", "课程"],
+  ["MÓDULO 01 · AULA 01", "MODULE 01 · LESSON 01", "MÓDULO 01 · AULA 01", "MÓDULO 01 · LECCIÓN 01", "モジュール01 · レッスン01", "模块 01 · 课程 01"],
+  ["MÓDULO 01", "MODULE 01", "MÓDULO 01", "MÓDULO 01", "モジュール01", "模块 01"],
+  ["Fundamentos das milhas", "Mileage fundamentals", "Fundamentos das milhas", "Fundamentos de las millas", "マイルの基礎", "里程基础"],
+  ["Entenda como as milhas funcionam", "Understand how miles work", "Perceba como funcionam as milhas", "Comprende cómo funcionan las millas", "マイルの仕組みを理解する", "了解里程的运作方式"],
+  ["Comece pela base: pontos, programas de fidelidade e como transformar gastos do dia a dia em possibilidades de viagem.", "Start with the basics: points, loyalty programs, and how everyday spending can create travel opportunities.", "Comece pela base: pontos, programas de fidelização e como transformar despesas do dia a dia em oportunidades de viagem.", "Empieza por lo básico: puntos, programas de fidelización y cómo convertir los gastos diarios en oportunidades para viajar.", "ポイント、マイレージプログラム、日々の支出を旅行の機会に変える方法など、基本から学びます。", "从基础开始：了解积分、会员计划，以及如何把日常消费转化为旅行机会。"],
+  ["Conclusão liberada após a revisão", "Completion unlocks after the review", "Conclusão disponível após a revisão", "La finalización se desbloquea tras la revisión", "復習後に完了できます", "复习后即可完成"],
+  ["CONTEÚDO DA AULA", "LESSON CONTENT", "CONTEÚDO DA AULA", "CONTENIDO DE LA LECCIÓN", "レッスン内容", "课程内容"],
+  ["Em andamento", "In progress", "Em curso", "En curso", "進行中", "进行中"],
+  ["Próxima aula", "Next lesson", "Próxima aula", "Próxima lección", "次のレッスン", "下一课"],
+  ["Entre para criar seu perfil", "Sign in to create your profile", "Entre para criar o seu perfil", "Inicia sesión para crear tu perfil", "ログインしてプロフィールを作成", "登录以创建个人资料"],
+  ["Seus dados e preferências ficam associados à sua conta.", "Your details and preferences are linked to your account.", "Os seus dados e preferências ficam associados à sua conta.", "Tus datos y preferencias están asociados a tu cuenta.", "入力情報と設定はアカウントに保存されます。", "你的信息和偏好会与你的账号关联。"],
+  ["Carregando seu perfil", "Loading your profile", "A carregar o seu perfil", "Cargando tu perfil", "プロフィールを読み込み中", "正在加载个人资料"],
+  ["Estamos preparando suas preferências com segurança.", "We are securely preparing your preferences.", "Estamos a preparar as suas preferências em segurança.", "Estamos preparando tus preferencias de forma segura.", "設定を安全に準備しています。", "正在安全地加载你的偏好设置。"],
+  ["Nome de usuário", "Username", "Nome de utilizador", "Nombre de usuario", "ユーザー名", "用户名"],
+  ["Como quer ser chamado?", "What should we call you?", "Como prefere ser tratado?", "¿Cómo quieres que te llamemos?", "呼び名を入力してください", "你希望我们如何称呼你？"],
+  ["Nome completo", "Full name", "Nome completo", "Nombre completo", "氏名", "全名"],
+  ["Seu nome completo", "Your full name", "O seu nome completo", "Tu nombre completo", "氏名を入力してください", "请输入全名"],
+  ["E-mail da conta", "Account email", "E-mail da conta", "Correo de la cuenta", "アカウントのメールアドレス", "账号邮箱"],
+  ["País", "Country", "País", "País", "国", "国家/地区"],
+  ["Brasil", "Brazil", "Brasil", "Brasil", "ブラジル", "巴西"],
+  ["Estados Unidos", "United States", "Estados Unidos", "Estados Unidos", "アメリカ合衆国", "美国"],
+  ["Portugal", "Portugal", "Portugal", "Portugal", "ポルトガル", "葡萄牙"],
+  ["Espanha", "Spain", "Espanha", "España", "スペイン", "西班牙"],
+  ["Japão", "Japan", "Japão", "Japón", "日本", "日本"],
+  ["China", "China", "China", "China", "中国", "中国"],
+  ["Outro", "Other", "Outro", "Otro", "その他", "其他"],
+  ["Salvar perfil", "Save profile", "Guardar perfil", "Guardar perfil", "プロフィールを保存", "保存资料"],
+  ["O e-mail é vinculado ao login e não pode ser editado nesta área.", "Your email is linked to your sign-in and cannot be edited here.", "O e-mail está associado ao início de sessão e não pode ser editado nesta área.", "El correo está vinculado al inicio de sesión y no se puede editar aquí.", "メールアドレスはログインに紐づいているため、ここでは変更できません。", "邮箱与登录账号绑定，无法在此处修改。"],
+  [
     "Crie uma senha segura",
     "Create a secure password",
     "Crie uma palavra-passe segura",
@@ -3850,6 +4178,16 @@ visualTranslationRows.push(
 
 const visualTranslationIndex: Record<string, Record<Lang, string>> = {};
 visualTranslationRows.push(
+  ["8 movimentos para evoluir", "8 steps to grow", "8 passos para evoluir", "8 pasos para avanzar", "成長への8つのステップ", "成长的8个步骤"],
+  ["Início", "Home", "Início", "Inicio", "ホーム", "首页"],
+  ["Curso", "Course", "Curso", "Curso", "講座", "课程"],
+  ["Privacidade", "Privacy", "Privacidade", "Privacidad", "プライバシー", "隐私"],
+  ["Cookies", "Cookies", "Cookies", "Cookies", "Cookie", "Cookie"],
+  ["Termos", "Terms", "Termos", "Términos", "利用規約", "条款"],
+  ["Reembolso", "Refunds", "Reembolso", "Reembolsos", "返金", "退款"],
+  ["Seus direitos", "Your rights", "Os seus direitos", "Tus derechos", "あなたの権利", "您的权利"],
+);
+visualTranslationRows.push(
   ...copyAdditions,
   ...lesson01TranslationRows,
   ...siteAuditTranslationRows,
@@ -3870,11 +4208,130 @@ for (const [pt, en, ptPT, es, ja, zh] of visualTranslationRows) {
 function translateVisibleValue(value: string, language: Lang) {
   const normalized = value.replace(/\s+/g, " ").trim();
   const row = visualTranslationIndex[normalized];
-  if (!row) return value;
   const leading = value.match(/^\s*/)?.[0] ?? "";
   const trailing = value.match(/\s*$/)?.[0] ?? "";
-  return `${leading}${row[language]}${trailing}`;
+  if (row) return `${leading}${row[language]}${trailing}`;
+
+  for (const template of visualTranslationTemplates) {
+    const tokens = [...template.source.matchAll(/\{([a-z]+)\}/g)];
+    if (tokens.length === 0) continue;
+    const pattern = template.source
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/\\\{[a-z]+\\\}/g, "(.+?)");
+    const match = normalized.match(new RegExp(`^${pattern}$`));
+    if (!match) continue;
+    let translated = template.translations[language];
+    tokens.forEach((token, index) => {
+      translated = translated.replace(token[0], match[index + 1]);
+    });
+    return `${leading}${translated}${trailing}`;
+  }
+
+  return value;
 }
+
+const visualTranslationTemplates: {
+  source: string;
+  translations: Record<Lang, string>;
+}[] = [
+  {
+    source: "Novo nível! Você chegou ao nível {level}.",
+    translations: {
+      "pt-BR": "Novo nível! Você chegou ao nível {level}.",
+      en: "New level! You reached level {level}.",
+      "pt-PT": "Novo nível! Chegou ao nível {level}.",
+      es: "¡Nuevo nivel! Has llegado al nivel {level}.",
+      ja: "新しいレベル！レベル{level}に到達しました。",
+      zh: "升级啦！你已达到等级 {level}。",
+    },
+  },
+  {
+    source: "Missão concluída! +{xp} XP",
+    translations: {
+      "pt-BR": "Missão concluída! +{xp} XP",
+      en: "Mission complete! +{xp} XP",
+      "pt-PT": "Missão concluída! +{xp} XP",
+      es: "¡Misión completada! +{xp} XP",
+      ja: "ミッション完了！+{xp} XP",
+      zh: "任务完成！+{xp} XP",
+    },
+  },
+  {
+    source: "Missão concluída! +{xp} XP · Você chegou ao nível {level}!",
+    translations: {
+      "pt-BR": "Missão concluída! +{xp} XP · Você chegou ao nível {level}!",
+      en: "Mission complete! +{xp} XP · You reached level {level}!",
+      "pt-PT": "Missão concluída! +{xp} XP · Chegou ao nível {level}!",
+      es: "¡Misión completada! +{xp} XP · ¡Has llegado al nivel {level}!",
+      ja: "ミッション完了！+{xp} XP · レベル{level}に到達しました！",
+      zh: "任务完成！+{xp} XP · 你已达到等级 {level}！",
+    },
+  },
+  {
+    source: "Aguarde {time} para fazer uma nova tentativa.",
+    translations: {
+      "pt-BR": "Aguarde {time} para fazer uma nova tentativa.",
+      en: "Wait {time} before trying again.",
+      "pt-PT": "Aguarde {time} antes de tentar novamente.",
+      es: "Espera {time} antes de volver a intentarlo.",
+      ja: "再試行する前に{time}お待ちください。",
+      zh: "请等待 {time} 后再试。",
+    },
+  },
+  {
+    source: "Aguarde {time}",
+    translations: {
+      "pt-BR": "Aguarde {time}",
+      en: "Wait {time}",
+      "pt-PT": "Aguarde {time}",
+      es: "Espera {time}",
+      ja: "{time}お待ちください",
+      zh: "请等待 {time}",
+    },
+  },
+  {
+    source: "Aguarde {time} para escolher outra alternativa.",
+    translations: {
+      "pt-BR": "Aguarde {time} para escolher outra alternativa.",
+      en: "Wait {time} before choosing another answer.",
+      "pt-PT": "Aguarde {time} antes de escolher outra opção.",
+      es: "Espera {time} antes de elegir otra respuesta.",
+      ja: "別の回答を選ぶ前に{time}お待ちください。",
+      zh: "请等待 {time} 后再选择其他答案。",
+    },
+  },
+  {
+    source: "Esta questão fica bloqueada por 24 horas. Nova tentativa em {time}.",
+    translations: {
+      "pt-BR": "Esta questão fica bloqueada por 24 horas. Nova tentativa em {time}.",
+      en: "This question is locked for 24 hours. You can try again in {time}.",
+      "pt-PT": "Esta pergunta fica bloqueada durante 24 horas. Nova tentativa em {time}.",
+      es: "Esta pregunta se bloquea durante 24 horas. Podrás intentarlo de nuevo en {time}.",
+      ja: "この問題は24時間ロックされます。{time}後に再試行できます。",
+      zh: "此题将锁定24小时，请在 {time} 后重试。",
+    },
+  },
+  {
+    source: "{program} selecionado para comparação",
+    translations: {
+      "pt-BR": "{program} selecionado para comparação",
+      en: "{program} selected for comparison",
+      "pt-PT": "{program} selecionado para comparação",
+      es: "{program} seleccionado para comparar",
+      ja: "比較対象に{program}を選択しました",
+      zh: "已选择 {program} 进行比较",
+    },
+  },
+];
+
+const homeLabels: Record<Lang, { study: string; studyA11y: string; level: string; levelA11y: string; levelName: string; loadingXp: string; realResults: string; travelers: string; travelerStories: string; guarantee: string; guaranteeTitle: string; guaranteeBody: string; guaranteeAction: string; external: string }> = {
+  "pt-BR": { study: "ESTUDO MAIS EFICIENTE", studyA11y: "Estudo mais eficiente", level: "SEU NÍVEL", levelA11y: "Seu progresso de nível", levelName: "Nível", loadingXp: "Carregando XP", realResults: "RESULTADOS REAIS", travelers: "Veja o que os viajantes estão conquistando", travelerStories: "Histórias de quem já começou a usar estratégias de milhas para transformar planos em novas viagens.", guarantee: "GARANTIA DE 7 DIAS", guaranteeTitle: "Entre com tranquilidade. Decida com confiança.", guaranteeBody: "Você terá 7 dias após a compra para conhecer o curso. Se ele não fizer sentido para você, solicite o reembolso dentro desse prazo, sem burocracia.", guaranteeAction: "Quero conhecer o curso", external: "RECURSOS EXTERNOS" },
+  en: { study: "SMARTER STUDY", studyA11y: "Smarter study", level: "YOUR LEVEL", levelA11y: "Your level progress", levelName: "Level", loadingXp: "Loading XP", realResults: "REAL RESULTS", travelers: "See what travelers are achieving", travelerStories: "Stories from people who already use mileage strategies to turn plans into new trips.", guarantee: "7-DAY GUARANTEE", guaranteeTitle: "Join with peace of mind. Decide with confidence.", guaranteeBody: "You have 7 days after purchase to explore the course. If it is not right for you, request a refund within that period, with no hassle.", guaranteeAction: "I want to explore the course", external: "EXTERNAL RESOURCES" },
+  "pt-PT": { study: "ESTUDO MAIS EFICIENTE", studyA11y: "Estudo mais eficiente", level: "O SEU NÍVEL", levelA11y: "O seu progresso de nível", levelName: "Nível", loadingXp: "A carregar XP", realResults: "RESULTADOS REAIS", travelers: "Veja o que os viajantes estão a conquistar", travelerStories: "Histórias de quem já usa estratégias de milhas para transformar planos em novas viagens.", guarantee: "GARANTIA DE 7 DIAS", guaranteeTitle: "Entre com tranquilidade. Decida com confiança.", guaranteeBody: "Tem 7 dias após a compra para conhecer o curso. Se não for adequado para si, solicite o reembolso nesse prazo, sem complicações.", guaranteeAction: "Quero conhecer o curso", external: "RECURSOS EXTERNOS" },
+  es: { study: "ESTUDIO MÁS EFICIENTE", studyA11y: "Estudio más eficiente", level: "TU NIVEL", levelA11y: "Tu progreso de nivel", levelName: "Nivel", loadingXp: "Cargando XP", realResults: "RESULTADOS REALES", travelers: "Descubre lo que están logrando los viajeros", travelerStories: "Historias de quienes ya usan estrategias de millas para convertir sus planes en nuevos viajes.", guarantee: "GARANTÍA DE 7 DÍAS", guaranteeTitle: "Entra con tranquilidad. Decide con confianza.", guaranteeBody: "Tienes 7 días después de la compra para explorar el curso. Si no es para ti, solicita un reembolso dentro de ese plazo, sin complicaciones.", guaranteeAction: "Quiero conocer el curso", external: "RECURSOS EXTERNOS" },
+  ja: { study: "より効率的な学習", studyA11y: "より効率的な学習", level: "現在のレベル", levelA11y: "レベルの進捗", levelName: "レベル", loadingXp: "XPを読み込み中", realResults: "実際の成果", travelers: "旅行者の成果をご覧ください", travelerStories: "マイルの活用で旅行の計画を実現している人々のストーリー。", guarantee: "7日間保証", guaranteeTitle: "安心して始め、自信を持って判断できます。", guaranteeBody: "購入後7日間、講座をお試しいただけます。合わない場合は、その期間内に返金を申請できます。", guaranteeAction: "講座を見てみる", external: "外部リソース" },
+  zh: { study: "更高效的学习", studyA11y: "更高效的学习", level: "你的等级", levelA11y: "等级进度", levelName: "等级", loadingXp: "正在加载 XP", realResults: "真实成果", travelers: "看看旅行者取得的成果", travelerStories: "他们已运用里程策略，将旅行计划变为新的旅程。", guarantee: "7天保障", guaranteeTitle: "安心开始，自信决定。", guaranteeBody: "购买后你有7天时间体验课程。如果课程不适合你，可以在此期间申请退款。", guaranteeAction: "了解课程", external: "外部资源" },
+};
 
 const translations: Record<
   Lang,
@@ -4828,6 +5285,18 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   useEffect(() => {
     document.documentElement.dataset.motion = animationsEnabled ? "on" : "off";
   }, [animationsEnabled]);
+  useEffect(() => {
+    const path = window.location.pathname.replace(/\/$/, "") || "/";
+    const routeTitle = localizedRouteTitle(path, language);
+    document.title =
+      path === "/"
+        ? localizedSiteTitle(language)
+        : `${routeTitle} | ${localizedSiteTitle(language)}`;
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", localizedSiteDescription(language));
+    document.documentElement.lang = language === "zh" ? "zh-CN" : language;
+  }, [language, slide]);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -5166,7 +5635,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   };
 
   const notify = (message: string) => {
-    setToast(message);
+    setToast(translateVisibleValue(message, language));
     window.setTimeout(() => setToast(""), 2600);
   };
 
@@ -5801,7 +6270,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         return translateVisibleValue(node, language);
       if (!isValidElement<Record<string, unknown>>(node)) return node;
       const props: Record<string, unknown> = {};
-      for (const attr of ["title", "alt", "aria-label", "placeholder"]) {
+      for (const attr of ["title", "alt", "aria-label", "aria-roledescription", "placeholder"]) {
         if (typeof node.props[attr] === "string")
           props[attr] = translateVisibleValue(
             node.props[attr] as string,
@@ -5875,6 +6344,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
 
   const selectLanguage = (code: Lang) => {
     try {
+      window.sessionStorage.setItem("domine-language", code);
       if (canPersistPreferences()) {
         window.localStorage.setItem("domine-language", code);
         document.cookie = `domine-language=${encodeURIComponent(code)}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -6326,10 +6796,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         router.push("/boas-vindas?status=pending");
       }
     } catch (error) {
+      console.warn("Account access could not be completed", error);
       notify(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível acessar sua conta agora.",
+        "Não foi possível acessar sua conta agora. Verifique o e-mail e a senha e tente novamente.",
       );
     } finally {
       authRequestInFlightRef.current = false;
@@ -6669,7 +7138,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <button
               className="profile-chip"
               onClick={() => goTo(13)}
-              aria-label={`Abrir perfil de ${profileName}`}
+              aria-label={dynamicAccessibilityLabels[language].profile(profileName)}
             >
               <span className="profile-avatar">
                 {profileImage ? (
@@ -6837,27 +7306,27 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </span>
         </div>
         <div className="hero-learning-cards">
-          <div className="hero-study-card" aria-label="Estudo mais eficiente">
+          <div className="hero-study-card" aria-label={homeLabels[language].studyA11y}>
             <span className="hero-study-icon" aria-hidden="true">
               <Icon name="book" size={16} />
             </span>
             <div>
-              <small>ESTUDO MAIS EFICIENTE</small>
-              <strong>Aprenda no seu ritmo</strong>
-              <span>8 movimentos para evoluir</span>
+              <small>{homeLabels[language].study}</small>
+              <strong>{translateVisibleValue("Aprenda no seu ritmo", language)}</strong>
+              <span>{translateVisibleValue("8 movimentos para evoluir", language)}</span>
             </div>
           </div>
-          <div className="hero-level-card" aria-label="Seu progresso de nível">
+          <div className="hero-level-card" aria-label={homeLabels[language].levelA11y}>
             <span className="hero-level-icon" aria-hidden="true">
               <Icon name="trophy" size={17} />
             </span>
             <div>
-              <small>SEU NÍVEL</small>
-              <strong>Nível {missionsLoaded ? levelProgress.level : 0}</strong>
+              <small>{homeLabels[language].level}</small>
+              <strong>{homeLabels[language].levelName} {missionsLoaded ? levelProgress.level : 0}</strong>
               <span>
                 {missionsLoaded
                   ? `${levelProgress.xpIntoLevel} / ${levelProgress.xpToNextLevel} XP`
-                  : "Carregando XP"}
+                  : homeLabels[language].loadingXp}
               </span>
             </div>
             <span className="hero-level-progress" aria-hidden="true">
@@ -7083,14 +7552,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         aria-labelledby="traveler-testimonials-title"
       >
         <div className="traveler-testimonials-heading">
-          <span className="small-label">RESULTADOS REAIS</span>
-          <h2 id="traveler-testimonials-title">
-            Veja o que os viajantes estão conquistando
-          </h2>
-          <p>
-            Histórias de quem já começou a usar estratégias de milhas para
-            transformar planos em novas viagens.
-          </p>
+          <span className="small-label">{homeLabels[language].realResults}</span>
+          <h2 id="traveler-testimonials-title">{homeLabels[language].travelers}</h2>
+          <p>{homeLabels[language].travelerStories}</p>
         </div>
         <div className="traveler-testimonial-stage">
           <span className="traveler-testimonial-orbit" aria-hidden="true" />
@@ -7126,7 +7590,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </div>
           <div
             className="traveler-testimonial-controls"
-            aria-label="Navegação dos depoimentos"
+            aria-label={homeLabels[language].travelers}
           >
             <button
               type="button"
@@ -7149,7 +7613,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                   role="tab"
                   key={item.image}
                   aria-selected={index === testimonialIndex}
-                  aria-label={`Mostrar depoimento ${index + 1}`}
+                  aria-label={dynamicAccessibilityLabels[language].showTestimonial(index + 1)}
                   className={index === testimonialIndex ? "active" : ""}
                   onClick={() =>
                     selectTestimonial(
@@ -7185,16 +7649,12 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <Icon name="lock" size={23} />
           </span>
           <div>
-            <span className="small-label">GARANTIA DE 7 DIAS</span>
-            <h3>Entre com tranquilidade. Decida com confiança.</h3>
-            <p>
-              Você terá 7 dias após a compra para conhecer o curso. Se ele não
-              fizer sentido para você, solicite o reembolso dentro desse prazo,
-              sem burocracia.
-            </p>
+            <span className="small-label">{homeLabels[language].guarantee}</span>
+            <h3>{homeLabels[language].guaranteeTitle}</h3>
+            <p>{homeLabels[language].guaranteeBody}</p>
           </div>
           <Link href="/checkout" className="button button-primary">
-            Quero conhecer o curso <Icon name="arrowRight" size={17} />
+            {homeLabels[language].guaranteeAction} <Icon name="arrowRight" size={17} />
           </Link>
         </div>
       </section>
@@ -7238,7 +7698,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         <div className="access-verified-note">
           <Icon name="check" size={16} />
           <span>
-            O acesso só é liberado quando a compra de {formatCurrency(50, language)} for confirmada.
+            {localizedPurchaseAccessMessage(language, formatCurrency(50, language))}
           </span>
         </div>
         <label className="field-label">
@@ -7576,8 +8036,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <div className="price-placeholder">
             <span>Valor do acesso</span>
             <strong>
-              {currencyByLanguage[language].currency} [VALOR
-              <br className="desktop-only" /> NÃO ATRIBUÍDO]
+              {currencyByLanguage[language].currency} [
+              {translateVisibleValue("VALOR", language)}
+              <br className="desktop-only" /> {translateVisibleValue("NÃO ATRIBUÍDO", language)}]
             </strong>
           </div>
         </div>
@@ -7747,10 +8208,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <br />
             <em>pronto para você.</em>
           </h3>
-          <p>
-            Olá, {displayName}. Identificamos sua conta e a confirmação do
-            pagamento. Você pode continuar exatamente de onde parou.
-          </p>
+          <p>{localizedPaymentWelcome(language, displayName)}</p>
           <div className="payment-status-steps payment-status-steps-approved">
             <span>
               <b>
@@ -9709,13 +10167,13 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               }))
             }
           >
-            <option>Brasil</option>
-            <option>Portugal</option>
-            <option>Estados Unidos</option>
-            <option>Espanha</option>
-            <option>Japão</option>
-            <option>China</option>
-            <option>Outro</option>
+            <option value="Brasil">Brasil</option>
+            <option value="Portugal">Portugal</option>
+            <option value="Estados Unidos">Estados Unidos</option>
+            <option value="Espanha">Espanha</option>
+            <option value="Japão">Japão</option>
+            <option value="China">China</option>
+            <option value="Outro">Outro</option>
           </select>
         </label>
         <div className="favorite-programs">
@@ -9806,7 +10264,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <label className="profile-avatar-editor">
             <span className="profile-big-avatar">
               {profileImage ? (
-                <img src={profileImage} alt={`Foto de ${profileName}`} />
+                <img src={profileImage} alt={dynamicAccessibilityLabels[language].profilePhoto(profileName)} />
               ) : (
                 initials
               )}
@@ -9997,10 +10455,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         <h3>
           O próximo destino começa com o próximo <span>passo.</span>
         </h3>
-        <p>
-          Esta é a experiência {brand.tagline}: uma plataforma para
-          transformar pontos, clareza e confiança em mais viagens.
-        </p>
+        <p>{localizedFinishDescription[language]}</p>
         <div className="finish-actions">
           <button className="text-button" onClick={() => goTo(0)}>
             Voltar ao início <Icon name="arrowRight" size={15} />
@@ -10204,7 +10659,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                     className="travel-memory-card motion-memory-card"
                     key={memory.country}
                     data-memory-index={index}
-                    aria-label={`Abrir foto de ${memory.country} em tela cheia`}
+                    aria-label={dynamicAccessibilityLabels[language].openMemory(
+                      translateVisibleValue(memory.country, language),
+                    )}
                     onDoubleClick={() => setActiveMemory(memory)}
                     onTouchStart={(event) => {
                       const touch = event.touches[0];
@@ -10322,9 +10779,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               aria-labelledby="meus-links-title"
             >
               <div className="home-links-heading">
-                <span className="small-label">RECURSOS EXTERNOS</span>
-                <h2 id="meus-links-title">Meus links</h2>
-                <p>Recursos selecionados para sua jornada</p>
+                <span className="small-label">{homeLabels[language].external}</span>
+                <h2 id="meus-links-title">{translateVisibleValue("Meus links", language)}</h2>
+                <p>{translateVisibleValue("Recursos selecionados para sua jornada", language)}</p>
               </div>
               <div className="home-links-grid">
                 <a
@@ -10427,15 +10884,15 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       <footer className="site-footer">
         <span>© 2026 {brand.name} — {brand.tagline}</span>
         <nav>
-          <Link href="/">Início</Link>
+          <Link href="/">{translateVisibleValue("Início", language)}</Link>
           <Link href="/como-funciona">{copy.slides[1].title}</Link>
-          <Link href="/curso">Curso</Link>
+          <Link href="/curso">{translateVisibleValue("Curso", language)}</Link>
           <Link href="/progresso">{copy.slides[12].title}</Link>
-          <Link href="/privacidade">Privacidade</Link>
-          <Link href="/cookies">Cookies</Link>
-          <Link href="/termos">Termos</Link>
-          <Link href="/reembolso">Reembolso</Link>
-          <Link href="/direitos">Seus direitos</Link>
+          <Link href="/privacidade">{translateVisibleValue("Privacidade", language)}</Link>
+          <Link href="/cookies">{translateVisibleValue("Cookies", language)}</Link>
+          <Link href="/termos">{translateVisibleValue("Termos", language)}</Link>
+          <Link href="/reembolso">{translateVisibleValue("Reembolso", language)}</Link>
+          <Link href="/direitos">{translateVisibleValue("Seus direitos", language)}</Link>
           <CookiePreferencesLink />
         </nav>
         <a
@@ -10504,7 +10961,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           >
             <Image
               src={activeMemory.image}
-              alt={`Viagem pela ${activeMemory.country}`}
+              alt={dynamicAccessibilityLabels[language].memoryPhoto(
+                translateVisibleValue(activeMemory.country, language),
+              )}
               fill
               sizes="(max-width: 620px) 94vw, 74vw"
               className="travel-lightbox-photo"

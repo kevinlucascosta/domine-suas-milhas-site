@@ -95,7 +95,7 @@ export default function CoverflowDocuments({ items, title = "Documentos de viage
         <span className="coverflow-counter">{String(activeIndex + 1).padStart(2, "0")} <i>/ {String(count).padStart(2, "0")}</i></span>
       </div>
 
-      <div className="coverflow-stage" role="region" aria-roledescription="carrossel" aria-label={title}>
+      <div className="coverflow-stage" role="region" aria-roledescription={translate("carrossel")} aria-label={translate(title)}>
         <button className="coverflow-arrow coverflow-arrow-left" onClick={() => move(-1)} aria-label={translate("Documento anterior")}><ArrowIcon direction="left" /></button>
         <div className="coverflow-track">
           {items.map((item, index) => {
