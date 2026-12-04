@@ -934,6 +934,15 @@ html[data-theme="dark"] .cookie-panel h2,
 html[data-theme="dark"] .cookie-option { color: #F8E9BF; }
 html[data-theme="dark"] .cookie-panel p { color: #CBD5E1; }
 
+/* Home hero dark-theme contrast: these controls previously inherited the
+   base ink token (#303030), which is too dark on the navy hero surface. */
+html[data-theme="dark"] .home-hero .accent-eyebrow,
+html[data-theme="dark"] .home-hero .text-button,
+html[data-theme="dark"] .home-hero .cover-proof > span,
+html[data-theme="dark"] .home-hero .cover-proof b { color: #D4AF37; }
+html[data-theme="dark"] .home-hero .text-button:hover,
+html[data-theme="dark"] .home-hero .text-button:focus-visible { color: #E6C200; }
+
 @media (prefers-reduced-motion: reduce) {
   .cover-photo, .orbit, .ticket-card, .float-card, .visual-caption { transition: none; }
 }
