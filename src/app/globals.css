@@ -164,8 +164,8 @@ html[data-motion="on"] .theme-toggle-cloud { animation: theme-cloud-move 6s ease
 .orbit-one { width: 390px; height: 190px; }.orbit-two { width: 440px; height: 240px; transform: rotate(35deg); border-color: #C8CDD2; }
 .ticket-card { position: relative; z-index: 2; width: min(390px, 70%); transform: rotate(-7deg); padding: 18px 19px 15px; border-radius: 17px; background: #FFFFFF; box-shadow: 18px 24px 35px #C8CDD2; border: 1px solid #FFFFFF; }
 .ticket-card::after { content: ""; position: absolute; top: 75px; right: -8px; left: -8px; border-top: 1px dashed #DDE9F3; }
-.ticket-top, .ticket-route, .ticket-footer { display: flex; align-items: center; justify-content: space-between; }.ticket-top { color: #C8CDD2; font-size: 8px; font-weight: 900; letter-spacing: .1em; }.ticket-logo { width: 26px; height: 26px; display: grid; place-items: center; color: #FFFFFF; background: var(--blue); border-radius: 8px; }.ticket-status { color: var(--green); background: #C8CDD2; padding: 4px 6px; border-radius: 4px; font-size: 7px; letter-spacing: .05em; }
-.ticket-route { padding: 33px 5px 26px; text-align: left; }.ticket-route small, .ticket-footer span { display: block; font-size: 7px; color: #C8CDD2; letter-spacing: .08em; font-weight: 900; }.ticket-route strong { display: block; font-size: 32px; letter-spacing: -.08em; line-height: 1; margin: 3px 0; }.ticket-route span { display: block; color: #708090; font-size: 9px; }.ticket-destination { text-align: right; }.route-line { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--yellow); margin: 0 13px; }.route-line i { flex: 1; height: 1px; border-top: 1px dashed #DDE9F3; }.ticket-footer { border-top: 1px solid #C8CDD2; padding-top: 11px; }.ticket-footer span { font-size: 7px; }.ticket-footer strong { display: block; color: var(--ink); font-size: 9px; margin-top: 4px; letter-spacing: normal; }.visual-caption { position: absolute; bottom: 14px; right: 14%; color: #C8CDD2; font-size: 9px; font-style: italic; display: flex; gap: 6px; align-items: center; }.caption-dot { width: 5px; height: 5px; background: var(--yellow); border-radius: 50%; }
+.ticket-top, .ticket-route, .ticket-footer { display: flex; align-items: center; justify-content: space-between; }.ticket-top { color: #52667A; font-size: 8px; font-weight: 900; letter-spacing: .1em; }.ticket-logo { width: 26px; height: 26px; display: grid; place-items: center; color: #FFFFFF; background: var(--blue); border-radius: 8px; }.ticket-status { color: #166534; background: #DDE9F3; padding: 4px 6px; border-radius: 4px; font-size: 7px; letter-spacing: .05em; }
+.ticket-route { padding: 33px 5px 26px; text-align: left; }.ticket-route small, .ticket-footer span { display: block; font-size: 7px; color: #52667A; letter-spacing: .08em; font-weight: 900; }.ticket-route strong { display: block; color: #1F2937; font-size: 32px; letter-spacing: -.08em; line-height: 1; margin: 3px 0; }.ticket-route span { display: block; color: #52667A; font-size: 9px; }.ticket-destination { text-align: right; }.route-line { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--yellow); margin: 0 13px; }.route-line i { flex: 1; height: 1px; border-top: 1px dashed #B6C2D1; }.ticket-footer { border-top: 1px solid #B6C2D1; padding-top: 11px; }.ticket-footer span { font-size: 7px; }.ticket-footer strong { display: block; color: #1F2937; font-size: 9px; margin-top: 4px; letter-spacing: normal; }.visual-caption { position: absolute; bottom: 14px; right: 14%; color: #52667A; font-size: 9px; font-style: italic; display: flex; gap: 6px; align-items: center; }.caption-dot { width: 5px; height: 5px; background: var(--yellow); border-radius: 50%; }
 
 /* Premium motion is scoped to the public home route. Unsupported browsers and
    reduced-motion users keep the identical, fully visible static presentation. */
@@ -775,6 +775,14 @@ html[data-theme="dark"] .home-link-copy b,
 html[data-theme="dark"] .home-link-action { color: #1F2937; }
 html[data-theme="dark"] .home-link-copy small { color: #52667A; }
 html[data-theme="dark"] .home-link-icon { background: #334155; color: #F8FAFC; }
+html[data-theme="dark"] .ticket-card { color: #1F2937; }
+html[data-theme="dark"] .ticket-top,
+html[data-theme="dark"] .ticket-route small,
+html[data-theme="dark"] .ticket-footer span,
+html[data-theme="dark"] .ticket-route span,
+html[data-theme="dark"] .visual-caption { color: #52667A; }
+html[data-theme="dark"] .ticket-route strong,
+html[data-theme="dark"] .ticket-footer strong { color: #111827; }
 html[data-theme="dark"] .form-link .home-link-icon { background: #475569; color: #F8FAFC; }
 html[data-theme="dark"] .travel-memory-next h3,
 html[data-theme="dark"] .travel-memory-next-action { color: #F8FAFC; }
