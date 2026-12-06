@@ -4,6 +4,55 @@
   animation: homeScrollReveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* One restrained cinematic moment: a short light sweep across the hero
+   ticket. It is decorative, pointer-safe and only runs on hover/focus. */
+.flow :global(.ticket-card) {
+  overflow: hidden;
+}
+
+.flow :global(.ticket-card)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.42) 49%,
+    transparent 64%
+  );
+  transform: translateX(-125%);
+  opacity: 0;
+}
+
+.flow :global(.cover-visual:hover .ticket-card)::before,
+.flow :global(.cover-visual:focus-within .ticket-card)::before {
+  opacity: 1;
+  animation: ticketSheen 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.flow :global(.motion-memory-card),
+.flow :global(.motion-link-card),
+.flow :global(.motion-journey-card) {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flow :global(.motion-memory-card:hover),
+.flow :global(.motion-memory-card:focus-within),
+.flow :global(.motion-link-card:hover),
+.flow :global(.motion-link-card:focus-visible),
+.flow :global(.motion-journey-card:hover) {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px rgba(48, 48, 48, 0.14);
+}
+
+@keyframes ticketSheen {
+  from { transform: translateX(-125%); }
+  to { transform: translateX(125%); }
+}
+
 @keyframes homeScrollReveal {
   from {
     opacity: 0.01;
@@ -23,6 +72,32 @@
     opacity: 1;
     transform: none;
   }
+
+  .flow :global(.ticket-card)::before {
+    animation: none;
+    opacity: 0;
+  }
+
+  .flow :global(.motion-memory-card:hover),
+  .flow :global(.motion-memory-card:focus-within),
+  .flow :global(.motion-link-card:hover),
+  .flow :global(.motion-link-card:focus-visible),
+  .flow :global(.motion-journey-card:hover) {
+    transform: none;
+  }
+}
+
+html[data-motion="off"] .flow :global(.ticket-card)::before {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-motion="off"] .flow :global(.motion-memory-card:hover),
+html[data-motion="off"] .flow :global(.motion-memory-card:focus-within),
+html[data-motion="off"] .flow :global(.motion-link-card:hover),
+html[data-motion="off"] .flow :global(.motion-link-card:focus-visible),
+html[data-motion="off"] .flow :global(.motion-journey-card:hover) {
+  transform: none;
 }
 
 @media (max-width: 620px) {
