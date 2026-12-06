@@ -8817,15 +8817,15 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           router.push(readerPath);
         }}
       />
-      <section className="translated-pdfs" aria-label="PDFs traduzidos">
+      <section className="translated-pdfs" aria-label={translateVisibleValue("PDFs traduzidos", language)}>
         <div>
-          <span>LEITURA NO SEU IDIOMA</span>
-          <h3>PDFs traduzidos</h3>
-          <p>Abra a versão de estudo no idioma selecionado no site.</p>
+          <span>{translateVisibleValue("LEITURA NO SEU IDIOMA", language)}</span>
+          <h3>{translateVisibleValue("PDFs traduzidos", language)}</h3>
+          <p>{translateVisibleValue("Abra a versão de estudo no idioma selecionado no site.", language)}</p>
         </div>
         <div className="translated-pdf-links">
-          <Link href="/material/o-que-sao-milhas">O que são milhas <Icon name="arrowRight" size={15} /></Link>
-          <Link href="/material/programas-de-fidelidade">Programas de fidelidade <Icon name="arrowRight" size={15} /></Link>
+          <Link href="/material/o-que-sao-milhas">{translateVisibleValue("O que são milhas", language)} <Icon name="arrowRight" size={15} /></Link>
+          <Link href="/material/programas-de-fidelidade">{translateVisibleValue("Programas de fidelidade", language)} <Icon name="arrowRight" size={15} /></Link>
         </div>
       </section>
     </div>
