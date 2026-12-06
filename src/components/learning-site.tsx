@@ -152,7 +152,9 @@ function readLanguage(): Lang {
       .map((part) => part.trim())
       .find((part) => part.startsWith("domine-language="))
       ?.split("=")[1];
-    const saved = localStorageValue ?? cookieValue ?? sessionStorageValue;
+    // Session intent is the freshest user action and must not be replaced by
+    // a stale local value when optional cookie persistence is disabled.
+    const saved = sessionStorageValue ?? localStorageValue ?? cookieValue;
     return (
       languageOptions.find((option) => option.code === saved)?.code ?? "pt-BR"
     );
@@ -282,6 +284,15 @@ const languageOptions: {
   { code: "ja", flag: "JP", label: "日本語", native: "日本語" },
   { code: "zh", flag: "CN", label: "中文", native: "中文" },
 ];
+
+const logoutDialogCopy: Record<Lang, { title: string; description: string; cancel: string; confirm: string }> = {
+  "pt-BR": { title: "Sair da sua conta?", description: "Você tem certeza que quer sair da sua conta?", cancel: "Continuar conectado", confirm: "Sair da conta" },
+  en: { title: "Sign out?", description: "Are you sure you want to sign out of your account?", cancel: "Stay signed in", confirm: "Sign out" },
+  "pt-PT": { title: "Terminar sessão?", description: "Tem a certeza de que quer terminar a sessão da sua conta?", cancel: "Continuar ligado", confirm: "Terminar sessão" },
+  es: { title: "¿Cerrar sesión?", description: "¿Seguro que quieres salir de tu cuenta?", cancel: "Seguir conectado", confirm: "Cerrar sesión" },
+  ja: { title: "ログアウトしますか？", description: "アカウントからログアウトしてもよろしいですか？", cancel: "接続を続ける", confirm: "ログアウト" },
+  zh: { title: "要退出账号吗？", description: "确定要退出你的账号吗？", cancel: "保持登录", confirm: "退出账号" },
+};
 
 // The product name follows the selected interface language too. Keeping the
 // two visible lines together prevents a translated page from retaining a
@@ -5307,6 +5318,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const [authBusy, setAuthBusy] = useState(false);
   const authRequestInFlightRef = useRef(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [authenticatedUser, setAuthenticatedUser] = useState<User | null>(null);
   const [courseAccessStatus, setCourseAccessStatus] =
     useState<CourseAccessStatus>("idle");
@@ -6061,6 +6073,21 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           country: profile?.country ?? "Brasil",
           favoritePrograms: profile?.favorite_programs ?? [],
         });
+        if (profile?.language_code && languageOptions.some((option) => option.code === profile.language_code)) {
+          try {
+            const hasLocalChoice = Boolean(
+              window.sessionStorage.getItem("domine-language") ||
+              window.localStorage.getItem("domine-language") ||
+              document.cookie.split(";").some((part) => part.trim().startsWith("domine-language=")),
+            );
+            if (!hasLocalChoice) {
+              window.sessionStorage.setItem("domine-language", profile.language_code);
+              window.dispatchEvent(new Event("domine-language-change"));
+            }
+          } catch {
+            // A blocked storage provider must not prevent profile loading.
+          }
+        }
         setProfileLoaded(true);
       });
 
@@ -6996,6 +7023,19 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       setSigningOut(false);
     }
   };
+
+  const requestSignOut = () => {
+    if (!signingOut) setLogoutConfirmOpen(true);
+  };
+
+  useEffect(() => {
+    if (!logoutConfirmOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLogoutConfirmOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [logoutConfirmOpen]);
 
   const handleCoverPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -8772,6 +8812,10 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         title="Documentos de viagem"
         description="Materiais da Aula 01 para consultar durante o aprendizado."
         translate={(value) => translateVisibleValue(value, language)}
+        onConfirm={(item) => {
+          const readerPath = item.pdfUrl.replace("/api/material/", "/material/");
+          router.push(readerPath);
+        }}
       />
       <section className="translated-pdfs" aria-label="PDFs traduzidos">
         <div>
@@ -10234,7 +10278,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               type="button"
               className="logout-btn logout-btn-setup full-button"
               disabled={signingOut}
-              onClick={() => void signOutCurrentAccount()}
+              onClick={requestSignOut}
               aria-label={signingOut ? "Saindo da conta" : "Sair da conta"}
               aria-busy={signingOut}
               title={signingOut ? "Saindo da conta" : "Sair da conta"}
@@ -10258,7 +10302,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         .map((part) => part[0])
         .join("")
         .toUpperCase() || "AL";
+    const logoutCopy = logoutDialogCopy[language];
     return (
+      <>
       <div className="profile-layout">
         <div className="profile-hero">
           <label className="profile-avatar-editor">
@@ -10292,7 +10338,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               type="button"
               className="logout-btn"
               disabled={signingOut}
-              onClick={() => void signOutCurrentAccount()}
+              onClick={requestSignOut}
               aria-label={signingOut ? "Saindo da conta" : "Sair da conta"}
               aria-busy={signingOut}
               title={signingOut ? "Saindo da conta" : "Sair da conta"}
@@ -10442,6 +10488,27 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </div>
         </div>
       </div>
+      {logoutConfirmOpen && (
+        <div className="logout-confirm-backdrop" role="presentation" onMouseDown={() => setLogoutConfirmOpen(false)}>
+          <section
+            className="logout-confirm-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+            aria-describedby="logout-confirm-description"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <span className="small-label">{logoutCopy.title}</span>
+            <h3 id="logout-confirm-title">{logoutCopy.title}</h3>
+            <p id="logout-confirm-description">{logoutCopy.description}</p>
+            <div className="logout-confirm-actions">
+              <button type="button" className="button button-outline" onClick={() => setLogoutConfirmOpen(false)} disabled={signingOut}>{logoutCopy.cancel}</button>
+              <button type="button" className="button button-primary" onClick={() => { setLogoutConfirmOpen(false); void signOutCurrentAccount(); }} disabled={signingOut}>{signingOut ? logoutCopy.confirm + "…" : logoutCopy.confirm}</button>
+            </div>
+          </section>
+        </div>
+      )}
+      </>
     );
   };
 

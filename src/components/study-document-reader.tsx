@@ -44,7 +44,9 @@ function readStoredLanguage(): Lang {
       .map((part) => part.trim())
       .find((part) => part.startsWith("domine-language="))
       ?.split("=")[1];
-    const saved = localValue ?? cookieValue ?? sessionValue;
+    // A selection made during the current session must win over stale
+    // consent-gated local storage or cookie values.
+    const saved = sessionValue ?? localValue ?? cookieValue;
     return languages.some((item) => item.code === saved)
       ? (saved as Lang)
       : "pt-BR";
