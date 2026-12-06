@@ -6379,7 +6379,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     } catch {
       // A escolha continua válida nesta sessão mesmo sem armazenamento local.
     }
-    if (canPersistPreferences() && authenticatedUser && studentProfile && hasSupabaseBrowserConfig()) {
+    // Language is an account preference, not advertising/analytics consent.
+    // Save it for signed-in users even when optional cookies are declined.
+    if (authenticatedUser && studentProfile && hasSupabaseBrowserConfig()) {
       const supabase = createSupabaseClient();
       void supabase
         .from("student_profiles")

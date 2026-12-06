@@ -19,7 +19,8 @@ function readLanguage(): Lang {
     const local = window.localStorage.getItem("domine-language");
     const session = window.sessionStorage.getItem("domine-language");
     const cookie = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("domine-language="))?.split("=")[1];
-    const saved = local ?? cookie ?? session;
+    // The current session selection must win over stale consent-gated values.
+    const saved = session ?? local ?? cookie;
     return saved && Object.hasOwn(cookieCopy, saved) ? saved as Lang : "pt-BR";
   } catch { return "pt-BR"; }
 }
