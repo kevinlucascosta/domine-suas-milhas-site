@@ -18,9 +18,11 @@
   pointer-events: none;
   background: linear-gradient(
     112deg,
-    transparent 34%,
-    rgba(255, 255, 255, 0.42) 49%,
-    transparent 64%
+    transparent 30%,
+    rgba(255, 247, 214, 0.08) 42%,
+    rgba(212, 175, 55, 0.62) 50%,
+    rgba(255, 247, 214, 0.16) 56%,
+    transparent 70%
   );
   transform: translateX(-125%);
   opacity: 0;
@@ -30,6 +32,18 @@
 .flow :global(.cover-visual:focus-within .ticket-card)::before {
   opacity: 1;
   animation: ticketSheen 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* A visible, one-time entrance for the hero artwork. It stays inside the
+   Home flow and uses only composited properties, so it does not reflow the
+   page or interfere with the sticky header/navigation. */
+html[data-motion="on"] .flow :global(.cover-visual) {
+  animation: heroVisualReveal 980ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-motion="on"] .flow :global(.ticket-card)::before {
+  opacity: 1;
+  animation: ticketSheen 1050ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
 }
 
 .flow :global(.motion-memory-card),
@@ -51,6 +65,25 @@
 @keyframes ticketSheen {
   from { transform: translateX(-125%); }
   to { transform: translateX(125%); }
+}
+
+@keyframes heroVisualReveal {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+
+  55% {
+    opacity: 1;
+    filter: blur(0);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 @keyframes homeScrollReveal {
@@ -98,6 +131,17 @@ html[data-motion="off"] .flow :global(.motion-link-card:hover),
 html[data-motion="off"] .flow :global(.motion-link-card:focus-visible),
 html[data-motion="off"] .flow :global(.motion-journey-card:hover) {
   transform: none;
+}
+
+/* An explicit in-site choice for full animations takes precedence over the
+   operating-system preference. The dedicated off state remains the opt-out. */
+html[data-motion="on"] .flow :global(.cover-visual) {
+  animation: heroVisualReveal 980ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-motion="on"] .flow :global(.ticket-card)::before {
+  opacity: 1;
+  animation: ticketSheen 1050ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
 }
 
 @media (max-width: 620px) {
