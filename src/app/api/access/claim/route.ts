@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { claimCourseAccessForUser } from "@/lib/course-access";
 import { createServerSupabaseClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
+import { isTrustedRequestOrigin } from "@/lib/security/origin";
 
 export async function POST(request: Request) {
+  if (!isTrustedRequestOrigin(request)) {
+    return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
+  }
   if (!hasSupabaseServerConfig()) {
     return NextResponse.json({ error: "access_not_configured" }, { status: 503 });
   }
