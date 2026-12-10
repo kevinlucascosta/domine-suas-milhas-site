@@ -6,10 +6,42 @@ const protectedPrefixes = [
   "/quiz", "/projeto-final", "/progresso", "/perfil", "/certificado", "/material",
 ];
 
+function createNonce() {
+  return crypto.randomUUID().replaceAll("-", "");
+}
+
+function createSecurityResponse(request: NextRequest) {
+  const nonce = createNonce();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-csp-nonce", nonce);
+  const contentSecurityPolicy = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self' https://pay.kiwify.com.br",
+    `script-src 'self' 'nonce-${nonce}'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://*.googleusercontent.com",
+    "media-src 'self' blob:",
+    "font-src 'self' https://fonts.gstatic.com",
+    "connect-src 'self' https://*.supabase.co",
+    "frame-src 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+  const createNextResponse = () => {
+    const nextResponse = NextResponse.next({ request: { headers: requestHeaders } });
+    nextResponse.headers.set("Content-Security-Policy", contentSecurityPolicy);
+    return nextResponse;
+  };
+  return { contentSecurityPolicy, createNextResponse };
+}
+
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const needsAccess = protectedPrefixes.some((prefix) => request.nextUrl.pathname.startsWith(prefix));
+  const { contentSecurityPolicy, createNextResponse } = createSecurityResponse(request);
 
   if (!url || !key) {
     // Development can run without a configured Supabase project. Production
@@ -17,12 +49,13 @@ export async function updateSession(request: NextRequest) {
     if (needsAccess && process.env.NODE_ENV === "production") {
       return NextResponse.json({ error: "access_not_configured" }, { status: 503 });
     }
-    return NextResponse.next({ request });
+    return createNextResponse();
   }
 
-  let response = NextResponse.next({ request });
+  let response = createNextResponse();
   const redirectWithSessionCookies = (destination: URL) => {
     const redirect = NextResponse.redirect(destination);
+    redirect.headers.set("Content-Security-Policy", contentSecurityPolicy);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   };
@@ -31,7 +64,7 @@ export async function updateSession(request: NextRequest) {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = createNextResponse();
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
