@@ -12,8 +12,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/termos",
     "/reembolso",
     "/direitos",
-    "/material/o-que-sao-milhas",
-    "/material/programas-de-fidelidade",
   ];
 
   return paths.map((path) => ({

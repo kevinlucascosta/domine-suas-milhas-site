@@ -631,8 +631,10 @@ html[data-theme="dark"] .home-video-copy p { color: #CBD5E1; }
 .google-login-button:hover:not(:disabled), .google-login-button:focus-visible { border-color: #708090; box-shadow: 0 7px 18px rgba(48,48,48,.08); transform: translateY(-1px); }
 .google-mark { color: #4285F4; font-family: Arial, sans-serif; }
 .google-mark { color: #303030; }
-.guardian-authorization { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: #708090; cursor: pointer; font-size: 10px; font-weight: 700; line-height: 1.45; text-align: left; }
-.guardian-authorization input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: #303030; }
+.guardian-authorization { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-width: 0; margin-top: 14px; color: #708090; cursor: pointer; font-size: 10px; font-weight: 700; line-height: 1.45; text-align: left; }
+.guardian-authorization input { display: block !important; visibility: visible; opacity: 1; width: 18px; min-width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 1px 0 0; accent-color: #D4AF37; }
+.guardian-authorization span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .guardian-authorization { gap: 10px; font-size: 11px; line-height: 1.5; }.guardian-authorization input { width: 20px; min-width: 20px; height: 20px; min-height: 20px; flex-basis: 20px; } }
 .payment-intro { background: #DDE9F3; border-color: #C8CDD2; }
 .payment-intro p, .payment-option small, .payment-note, .color-legend { color: #708090; }
 .payment-option, .payment-option:hover, .payment-option.selected { background: #FFFFFF; border-color: #C8CDD2; }

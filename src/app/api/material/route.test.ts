@@ -7,6 +7,8 @@ const routePath = resolve(process.cwd(), "src/app/api/material/[document]/route.
 const proxyPath = resolve(process.cwd(), "src/lib/supabase/proxy.ts");
 const readerPath = resolve(process.cwd(), "src/components/study-document-reader.tsx");
 const lessonContentPath = resolve(process.cwd(), "src/lib/lesson-01-content.ts");
+const pagePath = resolve(process.cwd(), "src/app/material/[document]/page.tsx");
+const webhookPath = resolve(process.cwd(), "src/app/api/webhooks/kiwify/route.ts");
 
 test("entrega materiais apenas por rota com claims, entitlement e allowlist", () => {
   assert.equal(existsSync(routePath), true, "a rota protegida de materiais deve existir");
@@ -37,4 +39,20 @@ test("página e leitor usam o mesmo limite premium sem expor o caminho antigo", 
   assert.match(lessonContent, /pdfUrl: "\/api\/material\/programas-de-fidelidade"/);
   assert.doesNotMatch(lessonContent, /"\/lesson-01\/o-que-sao-milhas\.pdf"/);
   assert.doesNotMatch(lessonContent, /"\/lesson-01\/programas-de-fidelidade\.pdf"/);
+});
+
+test("página HTML exige sessão e entitlement no servidor", () => {
+  const page = readFileSync(pagePath, "utf8");
+  assert.match(page, /createServerSupabaseClient/);
+  assert.match(page, /auth\.getClaims\(\)/);
+  assert.match(page, /redirect\(`\/cadastro\?next=/);
+  assert.match(page, /from\("entitlements"\)/);
+  assert.match(page, /redirect\("\/boas-vindas\?status=pending"\)/);
+  assert.match(page, /export const dynamic = "force-dynamic"/);
+});
+
+test("webhook não aceita segredo pela query string", () => {
+  const webhook = readFileSync(webhookPath, "utf8");
+  assert.doesNotMatch(webhook, /searchParams\.get\("key"\)/);
+  assert.match(webhook, /matchesSecret\(headerSecret, webhookSecret\)/);
 });

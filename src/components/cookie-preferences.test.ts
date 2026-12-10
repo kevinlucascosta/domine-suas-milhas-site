@@ -28,7 +28,7 @@ test("mantém a preferência de idioma durante a sessão sem consentimento opcio
   assert.match(learningSite, /sessionStorage\.setItem\("domine-language", code\)/);
   assert.match(
     learningSite,
-    /if \(canPersistPreferences\(\) && authenticatedUser && studentProfile && hasSupabaseBrowserConfig\(\)\)/,
+    /if \(authenticatedUser && studentProfile && hasSupabaseBrowserConfig\(\)\)/,
   );
   assert.match(studyReader, /sessionStorage\.getItem\("domine-language"\)/);
   assert.match(studyReader, /sessionStorage\.setItem\("domine-language", next\)/);

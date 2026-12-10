@@ -61,9 +61,8 @@ async function readBodyWithLimit(request: Request, limit: number) {
 
 export async function POST(request: Request) {
   const webhookSecret = process.env.KIWIFY_WEBHOOK_SECRET;
-  const urlSecret = new URL(request.url).searchParams.get("key");
   const headerSecret = request.headers.get("x-kiwify-webhook-secret") ?? request.headers.get("x-webhook-secret");
-  if (!matchesSecret(headerSecret ?? urlSecret, webhookSecret)) {
+  if (!matchesSecret(headerSecret, webhookSecret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   if (!hasSupabaseServerConfig()) {

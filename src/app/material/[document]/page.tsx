@@ -1,5 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import StudyDocumentReader from "@/components/study-document-reader";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 const documents = ["o-que-sao-milhas", "programas-de-fidelidade"] as const;
 
@@ -14,5 +17,26 @@ export default async function MaterialPage({
 }) {
   const { document } = await params;
   if (!documents.includes(document as (typeof documents)[number])) notFound();
+
+  const supabase = await createServerSupabaseClient();
+  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+  const userId = claims?.claims.sub;
+  if (claimsError || !userId) {
+    redirect(`/cadastro?next=${encodeURIComponent(`/material/${document}`)}`);
+  }
+
+  const { data: entitlement, error: entitlementError } = await supabase
+    .from("entitlements")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .limit(1)
+    .maybeSingle();
+
+  if (entitlementError || !entitlement) {
+    redirect("/boas-vindas?status=pending");
+  }
+
   return <StudyDocumentReader documentKey={document as (typeof documents)[number]} />;
 }
