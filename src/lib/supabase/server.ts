@@ -10,13 +10,16 @@ export function hasSupabaseServerConfig() {
   );
 }
 
-export async function createServerSupabaseClient() {
+export async function createServerSupabaseClient(accessToken?: string) {
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("Supabase is not configured");
 
   return createServerClient(url, key, {
+    ...(accessToken
+      ? { global: { headers: { Authorization: `Bearer ${accessToken}` } } }
+      : {}),
     cookies: {
       getAll() {
         return cookieStore.getAll();

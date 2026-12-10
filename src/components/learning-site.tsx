@@ -72,12 +72,15 @@ async function withAuthTimeout<T>(promise: Promise<T>): Promise<T> {
   }
 }
 
-async function claimAccessWithSessionRetry() {
+async function claimAccessWithSessionRetry(accessToken?: string) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const response = await withAuthTimeout(
       fetch("/api/access/claim", {
         method: "POST",
         credentials: "same-origin",
+        ...(accessToken
+          ? { headers: { Authorization: `Bearer ${accessToken}` } }
+          : {}),
       }),
     );
     if (response.status !== 401 || attempt === 2) return response;
@@ -6850,7 +6853,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         }
         return;
       }
-      const claim = await claimAccessWithSessionRetry();
+      const claim = await claimAccessWithSessionRetry(
+        result.data.session?.access_token,
+      );
       const claimResult = (await claim.json()) as { access?: string };
       if (claimResult.access === "granted") {
         router.push("/curso");

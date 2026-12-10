@@ -12,4 +12,6 @@ test("valida a sessão pelo token assinado sem uma consulta remota de usuário",
   assert.match(source, /supabase\.auth\.getClaims\(\)/);
   assert.doesNotMatch(source, /supabase\.auth\.getUser\(\)/);
   assert.match(source, /const userId = claims\?\.claims\.sub;/);
+  assert.match(source, /authorization = request\.headers\.get\("authorization"\)/);
+  assert.match(source, /createServerSupabaseClient\(accessToken\)/);
 });

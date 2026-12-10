@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { claimCourseAccessForUser } from "@/lib/course-access";
 import { createServerSupabaseClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 
-export async function POST() {
+export async function POST(request: Request) {
   if (!hasSupabaseServerConfig()) {
     return NextResponse.json({ error: "access_not_configured" }, { status: 503 });
   }
 
-  const supabase = await createServerSupabaseClient();
+  const authorization = request.headers.get("authorization");
+  const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const supabase = await createServerSupabaseClient(accessToken);
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;
   const email = claims?.claims.email;

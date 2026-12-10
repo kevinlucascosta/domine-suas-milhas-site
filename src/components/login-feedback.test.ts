@@ -21,7 +21,8 @@ test("mostra a verificação imediatamente e bloqueia um segundo login pendente"
   assert.match(source, /E-mail ou senha estão incorretos\./);
   assert.match(source, /detail\.includes\("invalid login credentials"\)/);
   assert.match(source, /fetch\("\/api\/access\/claim", \{[\s\S]*?credentials: "same-origin"/);
-  assert.match(source, /async function claimAccessWithSessionRetry\(\)/);
+  assert.match(source, /async function claimAccessWithSessionRetry\(accessToken\?: string\)/);
   assert.match(source, /response\.status !== 401/);
   assert.match(source, /setTimeout\(resolve, 250 \* \(attempt \+ 1\)\)/);
+  assert.match(source, /result\.data\.session\?\.access_token/);
 });
