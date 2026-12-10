@@ -16,4 +16,9 @@ test("mostra a verificação imediatamente e bloqueia um segundo login pendente"
   );
   assert.match(source, /flushSync\(\(\) => setAuthBusy\(true\)\);/);
   assert.match(source, /authRequestInFlightRef\.current = false;/);
+  assert.match(source, /const AUTH_REQUEST_TIMEOUT_MS = 15_000/);
+  assert.match(source, /withAuthTimeout\(\s*authMode === "signup"/);
+  assert.match(source, /E-mail ou senha estão incorretos\./);
+  assert.match(source, /detail\.includes\("invalid login credentials"\)/);
+  assert.match(source, /fetch\("\/api\/access\/claim", \{ method: "POST" \}\)/);
 });

@@ -54,6 +54,23 @@ import {
 import homeMotionStyles from "./home-motion.module.css";
 
 type Lang = "pt-BR" | "en" | "pt-PT" | "es" | "ja" | "zh";
+const AUTH_REQUEST_TIMEOUT_MS = 15_000;
+
+async function withAuthTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(
+      () => reject(new Error("auth_request_timeout")),
+      AUTH_REQUEST_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 type AvatarSource = "google" | "uploaded";
 type CourseAccessStatus =
   "idle" | "checking" | "granted" | "pending" | "unavailable";
@@ -6786,19 +6803,20 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     flushSync(() => setAuthBusy(true));
     try {
       const supabase = createSupabaseClient();
-      const result =
+      const result = await withAuthTimeout(
         authMode === "signup"
-          ? await supabase.auth.signUp({
+          ? supabase.auth.signUp({
               email: authEmail,
               password: authPassword,
               options: {
                 emailRedirectTo: `${window.location.origin}/auth/callback`,
               },
             })
-          : await supabase.auth.signInWithPassword({
+          : supabase.auth.signInWithPassword({
               email: authEmail,
               password: authPassword,
-            });
+            }),
+      );
       if (result.error) throw result.error;
 
       if (!result.data.session) {
@@ -6817,7 +6835,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         }
         return;
       }
-      const claim = await fetch("/api/access/claim", { method: "POST" });
+      const claim = await withAuthTimeout(
+        fetch("/api/access/claim", { method: "POST" }),
+      );
       const claimResult = (await claim.json()) as { access?: string };
       if (claimResult.access === "granted") {
         router.push("/curso");
@@ -6826,9 +6846,18 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       }
     } catch (error) {
       console.warn("Account access could not be completed", error);
-      notify(
-        "Não foi possível acessar sua conta agora. Verifique o e-mail e a senha e tente novamente.",
-      );
+      const detail = error instanceof Error ? error.message.toLowerCase() : "";
+      if (
+        authMode === "login" &&
+        (detail.includes("invalid login credentials") ||
+          detail.includes("invalid_credentials"))
+      ) {
+        notify("E-mail ou senha estão incorretos.");
+      } else {
+        notify(
+          "Não foi possível acessar sua conta agora. Verifique o e-mail e a senha e tente novamente.",
+        );
+      }
     } finally {
       authRequestInFlightRef.current = false;
       setAuthBusy(false);
