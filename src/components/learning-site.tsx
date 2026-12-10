@@ -72,6 +72,20 @@ async function withAuthTimeout<T>(promise: Promise<T>): Promise<T> {
   }
 }
 
+async function claimAccessWithSessionRetry() {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await withAuthTimeout(
+      fetch("/api/access/claim", {
+        method: "POST",
+        credentials: "same-origin",
+      }),
+    );
+    if (response.status !== 401 || attempt === 2) return response;
+    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  throw new Error("access_claim_retry_exhausted");
+}
+
 type AvatarSource = "google" | "uploaded";
 type CourseAccessStatus =
   "idle" | "checking" | "granted" | "pending" | "unavailable";
@@ -6012,7 +6026,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
 
     setCourseAccessStatus("checking");
     try {
-      const response = await fetch("/api/access/claim", { method: "POST" });
+      const response = await claimAccessWithSessionRetry();
       const result = (await response.json()) as {
         access?: "granted" | "pending";
       };
@@ -6836,9 +6850,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         }
         return;
       }
-      const claim = await withAuthTimeout(
-        fetch("/api/access/claim", { method: "POST" }),
-      );
+      const claim = await claimAccessWithSessionRetry();
       const claimResult = (await claim.json()) as { access?: string };
       if (claimResult.access === "granted") {
         router.push("/curso");
