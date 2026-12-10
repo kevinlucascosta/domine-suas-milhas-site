@@ -5477,23 +5477,6 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   useEffect(() => {
     if (slide !== 0) return;
 
-    const preloadTestimonialImages = [1, -1].map((offset) => {
-      const index =
-        (testimonialIndex + offset + travelerTestimonials.length) %
-        travelerTestimonials.length;
-      return travelerTestimonials[index].image;
-    });
-
-    preloadTestimonialImages.forEach((source) => {
-      const image = new window.Image();
-      image.src = source;
-      void image.decode().catch(() => undefined);
-    });
-  }, [slide, testimonialIndex]);
-
-  useEffect(() => {
-    if (slide !== 0) return;
-
     // Oculta somente o indicador visual de rolagem enquanto a Home estiver aberta.
     const scrollRoots = [document.documentElement, document.body];
     scrollRoots.forEach((root) => root.classList.add("home-scrollbar-hidden"));
@@ -7669,11 +7652,15 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               <span>resultado real</span>
             </div>
             <div className="traveler-testimonial-image">
-              <img
+              <Image
                 src={testimonial.image}
                 alt={testimonial.alt}
                 width={testimonial.width}
                 height={testimonial.height}
+                sizes="(max-width: 700px) calc(100vw - 52px), min(1100px, 100vw - 96px)"
+                quality={82}
+                loading={testimonialIndex === 0 ? "eager" : "lazy"}
+                decoding="async"
               />
             </div>
           </div>
