@@ -55,6 +55,7 @@ import homeMotionStyles from "./home-motion.module.css";
 
 type Lang = "pt-BR" | "en" | "pt-PT" | "es" | "ja" | "zh";
 const AUTH_REQUEST_TIMEOUT_MS = 15_000;
+const CANONICAL_SITE_ORIGIN = "https://lary-milhas.vercel.app";
 
 async function withAuthTimeout<T>(promise: Promise<T>): Promise<T> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -6809,7 +6810,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               email: authEmail,
               password: authPassword,
               options: {
-                emailRedirectTo: `${window.location.origin}/auth/callback`,
+                emailRedirectTo: `${CANONICAL_SITE_ORIGIN}/auth/callback`,
               },
             })
           : supabase.auth.signInWithPassword({
@@ -6891,7 +6892,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         provider: "google",
         options: {
           // The callback exchanges the PKCE code and checks paid access server-side.
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${CANONICAL_SITE_ORIGIN}/auth/callback`,
         },
       });
       if (error) throw error;
@@ -6924,7 +6925,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         {
           // Keep recovery separate from the OAuth callback so it can never be
           // mistaken for a regular sign-in after the one-time code is exchanged.
-          redirectTo: `${window.location.origin}/auth/recovery`,
+          redirectTo: `${CANONICAL_SITE_ORIGIN}/auth/recovery`,
         },
       );
       if (error) throw error;

@@ -56,11 +56,11 @@ test("o cadastro confirma e-mail no callback e mantém a recuperação separada"
   assert.ok(recovery, "a chamada de recuperação deve existir");
   assert.match(
     signup,
-    /options:\s*\{\s*emailRedirectTo:\s*`\$\{window\.location\.origin\}\/auth\/callback`/,
+    /options:\s*\{\s*emailRedirectTo:\s*`\$\{CANONICAL_SITE_ORIGIN\}\/auth\/callback`/,
   );
   assert.match(
     recovery,
-    /redirectTo:\s*`\$\{window\.location\.origin\}\/auth\/recovery`/,
+    /redirectTo:\s*`\$\{CANONICAL_SITE_ORIGIN\}\/auth\/recovery`/,
   );
 });
 
