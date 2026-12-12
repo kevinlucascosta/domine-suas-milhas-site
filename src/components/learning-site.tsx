@@ -5348,6 +5348,31 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     document.documentElement.dataset.motion = animationsEnabled ? "on" : "off";
   }, [animationsEnabled]);
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const routesToPrefetch = [
+      "/curso",
+      "/aula",
+      "/missoes",
+      "/progresso",
+      "/ferramentas",
+      "/perfil",
+    ];
+    const prefetch = () => {
+      routesToPrefetch.forEach((path) => router.prefetch(path));
+    };
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(prefetch, { timeout: 1800 });
+    } else {
+      timeoutId = window.setTimeout(prefetch, 900);
+    }
+    return () => {
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [router]);
+  useEffect(() => {
     const path = window.location.pathname.replace(/\/$/, "") || "/";
     const routeTitle = localizedRouteTitle(path, language);
     document.title =
