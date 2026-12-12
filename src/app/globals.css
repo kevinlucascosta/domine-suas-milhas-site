@@ -1134,3 +1134,37 @@ html[data-theme="dark"] .home-hero .text-button:focus-visible { color: #E6C200; 
     transform: none;
   }
 }
+
+/* Site-wide interaction language. Effects are composited so confirmation
+   never changes layout or scroll. */
+:root { --motion-ease-standard: cubic-bezier(.2, .7, .2, 1); --motion-ease-emphasized: cubic-bezier(.16, 1, .3, 1); --motion-fast: 180ms; --motion-confirm: 280ms; }
+@keyframes motion-confirm-pulse { 0% { opacity: .72; transform: scale(.975); } 58% { opacity: 1; transform: scale(1.012); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes motion-icon-success { 0% { opacity: .2; transform: scale(.7) rotate(-12deg); filter: blur(3px); } 65% { opacity: 1; transform: scale(1.12) rotate(3deg); filter: blur(0); } 100% { opacity: 1; transform: scale(1) rotate(0); filter: blur(0); } }
+@keyframes motion-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* 1. Confirmation pulse and 3. blur-to-sharp icon feedback. */
+.motion-confirm { animation: motion-confirm-pulse var(--motion-confirm) var(--motion-ease-emphasized) both; }
+.toast { animation: toastIn var(--motion-fast) var(--motion-ease-standard) both, motion-confirm-pulse var(--motion-confirm) var(--motion-ease-standard) 40ms both; }
+.quiz-option.correct svg, .quiz-option.wrong svg, .quiz-feedback.motion-confirm svg { animation: motion-icon-success 240ms var(--motion-ease-emphasized) both; }
+
+/* 2. Expand toward the user without changing card dimensions. */
+.module-row:not(.locked), .quiz-option, .mission-card, .avatar-choice { transition: transform var(--motion-fast) var(--motion-ease-standard), box-shadow var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
+.module-row:not(.locked):hover, .module-row:not(.locked):focus-visible, .quiz-option:not(:disabled):hover, .quiz-option:not(:disabled):focus-visible, .mission-card:not(.locked):hover, .avatar-choice:not(:disabled):hover { transform: translateY(-2px) scale(1.006); }
+
+/* 4. Restrained elastic press for primary actions. */
+.button-primary:not(:disabled):active, .text-button:not(:disabled):active, .link-button:not(:disabled):active, .home-link-card:active, .travel-memory-card:active { transform: translateY(1px) scale(.985); }
+
+/* 6. Modal context switch: fast overlay and dialog entrance. */
+.logout-confirm-backdrop { animation: motion-overlay-in 180ms var(--motion-ease-standard) both; }
+.logout-confirm-dialog { animation: motion-dialog-in 240ms var(--motion-ease-emphasized) both; }
+
+/* Repeated navigation and selectors remain immediate. */
+.language-trigger, .language-option, .mobile-header-menu button, .filter-button, .heading-nav button { transition-duration: 120ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-confirm, .toast, .quiz-option.correct svg, .quiz-option.wrong svg, .quiz-feedback.motion-confirm svg, .logout-confirm-backdrop, .logout-confirm-dialog { animation: none !important; }
+  .module-row:not(.locked):hover, .module-row:not(.locked):focus-visible, .quiz-option:not(:disabled):hover, .quiz-option:not(:disabled):focus-visible, .mission-card:not(.locked):hover, .avatar-choice:not(:disabled):hover, .button-primary:not(:disabled):active, .text-button:not(:disabled):active, .link-button:not(:disabled):active, .home-link-card:active, .travel-memory-card:active { transform: none; }
+}
+html[data-motion="off"] .motion-confirm, html[data-motion="off"] .toast, html[data-motion="off"] .quiz-option.correct svg, html[data-motion="off"] .quiz-option.wrong svg, html[data-motion="off"] .quiz-feedback.motion-confirm svg, html[data-motion="off"] .logout-confirm-backdrop, html[data-motion="off"] .logout-confirm-dialog { animation: none !important; }
+html[data-motion="off"] .module-row:not(.locked):hover, html[data-motion="off"] .module-row:not(.locked):focus-visible, html[data-motion="off"] .quiz-option:not(:disabled):hover, html[data-motion="off"] .quiz-option:not(:disabled):focus-visible, html[data-motion="off"] .mission-card:not(.locked):hover, html[data-motion="off"] .avatar-choice:not(:disabled):hover, html[data-motion="off"] .button-primary:not(:disabled):active, html[data-motion="off"] .text-button:not(:disabled):active, html[data-motion="off"] .link-button:not(:disabled):active, html[data-motion="off"] .home-link-card:active, html[data-motion="off"] .travel-memory-card:active { transform: none; }

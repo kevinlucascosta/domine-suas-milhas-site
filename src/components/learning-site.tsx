@@ -7070,6 +7070,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   }, [logoutConfirmOpen]);
 
   const handleCoverPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    // Keep the parallax layer pointer-only: touch scrolling must not update
+    // React state on every move, and reduced-motion users keep it static.
+    if (!animationsEnabled || event.pointerType !== "mouse") return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const normalizedX = Math.max(
       -1,
@@ -7096,6 +7099,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   };
 
   const handleCoverPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!animationsEnabled || event.pointerType !== "mouse") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setCoverMotion((current) => ({ ...current, scale: 1.025 }));
   };
@@ -9014,7 +9018,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                 })}
                 {locked && (
                   <div
-                    className={`quiz-feedback ${attempt?.selectedIndex === question.correctIndex ? "correct" : "wrong"}`}
+                    className={`quiz-feedback motion-confirm ${attempt?.selectedIndex === question.correctIndex ? "correct" : "wrong"}`}
                   >
                     <Icon
                       name={
@@ -9042,7 +9046,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             );
           })}
           {lessonSummary?.mode === mode && (
-            <div className="quiz-feedback correct lesson-review-summary">
+            <div className="quiz-feedback motion-confirm correct lesson-review-summary">
               <Icon name="check" size={16} />
               <span>
                 <b>{questionUi.summary}</b> {lessonSummary.correct} / {questions.length} · {lessonSummary.xp} XP
@@ -9836,7 +9840,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             </div>
             {quizAnswer !== null && (
               <div
-                className={`quiz-feedback ${quizAnswer === 1 ? "correct" : "wrong"}`}
+                className={`quiz-feedback motion-confirm ${quizAnswer === 1 ? "correct" : "wrong"}`}
               >
                 <Icon name={quizAnswer === 1 ? "check" : "info"} size={17} />
                 <span>
@@ -9850,7 +9854,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               </div>
             )}
             {retryLocked && (
-              <div className="quiz-feedback wrong">
+              <div className="quiz-feedback motion-confirm wrong">
                 <Icon name="info" size={17} />
                 <span>
                   <b>Nova tentativa bloqueada por 24 horas.</b> Aguarde{" "}
