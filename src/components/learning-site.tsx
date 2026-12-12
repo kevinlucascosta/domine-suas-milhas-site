@@ -335,6 +335,15 @@ const logoutDialogCopy: Record<Lang, { title: string; description: string; cance
   zh: { title: "要退出账号吗？", description: "确定要退出你的账号吗？", cancel: "保持登录", confirm: "退出账号" },
 };
 
+const installDialogCopy: Record<Lang, { title: string; description: string; cancel: string; confirm: string }> = {
+  "pt-BR": { title: "Instalar aplicativo", description: "Você quer adicionar o Milhas Rotadas à tela inicial do seu celular?", cancel: "Agora não", confirm: "Sim, instalar" },
+  en: { title: "Install app", description: "Do you want to add Milhas Rotadas to your phone's home screen?", cancel: "Not now", confirm: "Yes, install" },
+  "pt-PT": { title: "Instalar aplicação", description: "Quer adicionar o Milhas Rotativas ao ecrã inicial do seu telemóvel?", cancel: "Agora não", confirm: "Sim, instalar" },
+  es: { title: "Instalar aplicación", description: "¿Quieres añadir Milhas Rotativas a la pantalla de inicio de tu móvil?", cancel: "Ahora no", confirm: "Sí, instalar" },
+  ja: { title: "アプリをインストール", description: "Milhas Rotadasをスマートフォンのホーム画面に追加しますか？", cancel: "今はしない", confirm: "インストール" },
+  zh: { title: "安装应用", description: "要将 Milhas Rotadas 添加到手机主屏幕吗？", cancel: "暂不添加", confirm: "安装" },
+};
+
 // The product name follows the selected interface language too. Keeping the
 // two visible lines together prevents a translated page from retaining a
 // Portuguese-only brand lockup in its header, checkout, certificate or footer.
@@ -5440,6 +5449,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
     null,
   );
+  const [installConfirmOpen, setInstallConfirmOpen] = useState(false);
   const [coverMotion, setCoverMotion] = useState({
     x: 0,
     y: 0,
@@ -5497,6 +5507,14 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       window.removeEventListener("appinstalled", handleInstalled);
     };
   }, []);
+  useEffect(() => {
+    if (!installConfirmOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setInstallConfirmOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [installConfirmOpen]);
   useEffect(() => {
     if (slide !== 2) return;
     if (new URLSearchParams(window.location.search).get("mode") === "login") {
@@ -7139,9 +7157,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   }, [logoutConfirmOpen]);
 
   const handleCoverPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    // Keep the parallax layer pointer-only: touch scrolling must not update
-    // React state on every move, and reduced-motion users keep it static.
-    if (!animationsEnabled || event.pointerType !== "mouse") return;
+    // Support both mouse and touch dragging. The card itself opts into a
+    // touch gesture, while the surrounding visual keeps normal page scroll.
+    if (!animationsEnabled || (event.pointerType !== "mouse" && event.pointerType !== "touch")) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const normalizedX = Math.max(
       -1,
@@ -7168,7 +7186,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   };
 
   const handleCoverPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!animationsEnabled || event.pointerType !== "mouse") return;
+    if (!animationsEnabled || (event.pointerType !== "mouse" && event.pointerType !== "touch")) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setCoverMotion((current) => ({ ...current, scale: 1.025 }));
   };
@@ -7197,7 +7215,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <button
               type="button"
               className="install-app-button"
-              onClick={() => void installApp()}
+              onClick={() => setInstallConfirmOpen(true)}
               aria-label="Instalar aplicativo"
               title="Instalar aplicativo"
             >
@@ -7330,7 +7348,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       </div>
       {mobileMenuOpen && (
         <div className="mobile-header-menu">
-          <button onClick={() => void installApp()}>
+          <button onClick={() => setInstallConfirmOpen(true)}>
             <Icon name="download" size={17} /> Instalar aplicativo
           </button>
           <button onClick={() => goTo(13)}>
@@ -7344,6 +7362,45 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           >
             <Icon name="globe" size={17} /> {copy.language}
           </button>
+        </div>
+      )}
+      {installConfirmOpen && (
+        <div
+          className="logout-confirm-backdrop"
+          role="presentation"
+          onMouseDown={() => setInstallConfirmOpen(false)}
+        >
+          <section
+            className="logout-confirm-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="install-confirm-title"
+            aria-describedby="install-confirm-description"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <span className="small-label">{installDialogCopy[language].title}</span>
+            <h3 id="install-confirm-title">{installDialogCopy[language].title}</h3>
+            <p id="install-confirm-description">{installDialogCopy[language].description}</p>
+            <div className="logout-confirm-actions">
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => setInstallConfirmOpen(false)}
+              >
+                {installDialogCopy[language].cancel}
+              </button>
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={() => {
+                  setInstallConfirmOpen(false);
+                  void installApp();
+                }}
+              >
+                {installDialogCopy[language].confirm}
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </header>

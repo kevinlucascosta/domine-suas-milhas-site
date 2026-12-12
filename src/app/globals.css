@@ -741,7 +741,8 @@ html[data-theme="dark"] .home-video-copy p { color: #CBD5E1; }
 .cover-visual:active { cursor: grabbing; }
 .cover-photo, .orbit, .ticket-card, .float-card, .visual-caption { will-change: transform; transition: transform .6s cubic-bezier(.22,.7,.2,1); }
 .cover-photo { transform-origin: center; }
-.ticket-card { transform-style: preserve-3d; }
+.ticket-card { transform-style: preserve-3d; touch-action: none; cursor: grab; }
+.ticket-card:active { cursor: grabbing; }
 .ticket-card:hover { box-shadow: 18px 24px 35px #C8CDD2; }
 .cover-visual:focus-within .ticket-card { outline: 1px solid #708090; outline-offset: 8px; }
 
