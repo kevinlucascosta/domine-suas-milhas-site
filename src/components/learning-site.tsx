@@ -6535,7 +6535,10 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   };
 
   const installApp = async () => {
-    if (!installPrompt) return;
+    if (!installPrompt) {
+      notify("Use o menu do navegador para adicionar o site à tela inicial.");
+      return;
+    }
     await installPrompt.prompt();
     await installPrompt.userChoice;
     setInstallPrompt(null);
@@ -7327,6 +7330,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       </div>
       {mobileMenuOpen && (
         <div className="mobile-header-menu">
+          <button onClick={() => void installApp()}>
+            <Icon name="download" size={17} /> Instalar aplicativo
+          </button>
           <button onClick={() => goTo(13)}>
             <Icon name="user" size={17} /> {copy.profile}
           </button>
