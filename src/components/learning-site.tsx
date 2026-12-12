@@ -98,6 +98,8 @@ type StudentProfile = {
   display_name: string;
   full_name: string;
   country: string;
+  origin: string | null;
+  destination: string | null;
   favorite_programs: string[];
   language_code: Lang;
   avatar_path: string | null;
@@ -5370,6 +5372,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     displayName: "",
     fullName: "",
     country: "Brasil",
+    origin: "",
+    destination: "",
     favoritePrograms: [] as string[],
   });
   const [newPassword, setNewPassword] = useState("");
@@ -5617,6 +5621,28 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       ? authenticatedUser.user_metadata.full_name
       : (authenticatedUser?.email?.split("@")[0] ?? "Entrar");
   const profileName = studentProfile?.display_name ?? accountName;
+  const splitRoute = (
+    value: string | null | undefined,
+    fallbackCode: string,
+    fallbackLabel: string,
+  ) => {
+    const normalized = value?.trim() ?? "";
+    if (!normalized) return { code: fallbackCode, label: fallbackLabel };
+    const parts = normalized.split(/\s*[—–]\s*/, 2);
+    if (parts.length === 2) {
+      return {
+        code: parts[0].trim().slice(0, 8).toUpperCase(),
+        label: parts[1].trim().slice(0, 32),
+      };
+    }
+    return { code: normalized.slice(0, 8).toUpperCase(), label: "" };
+  };
+  const originRoute = splitRoute(studentProfile?.origin, "GRU", "São Paulo");
+  const destinationRoute = splitRoute(
+    studentProfile?.destination,
+    "CDG",
+    "Paris, França",
+  );
   const passengerName =
     authenticatedUser && profileName.trim() && profileName !== "Entrar"
       ? profileName
@@ -6075,7 +6101,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     void supabase
       .from("student_profiles")
       .select(
-        "user_id, display_name, full_name, country, favorite_programs, language_code, avatar_path",
+        "user_id, display_name, full_name, country, origin, destination, favorite_programs, language_code, avatar_path",
       )
       .eq("user_id", authenticatedUser.id)
       .maybeSingle()
@@ -6094,6 +6120,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             "",
           fullName: profile?.full_name ?? "",
           country: profile?.country ?? "Brasil",
+          origin: profile?.origin ?? "",
+          destination: profile?.destination ?? "",
           favoritePrograms: profile?.favorite_programs ?? [],
         });
         if (profile?.language_code && languageOptions.some((option) => option.code === profile.language_code)) {
@@ -6642,13 +6670,15 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           display_name: displayName,
           full_name: fullName,
           country: profileForm.country,
+          origin: profileForm.origin.trim() || null,
+          destination: profileForm.destination.trim() || null,
           favorite_programs: profileForm.favoritePrograms,
           language_code: language,
           avatar_path: studentProfile?.avatar_path ?? null,
           updated_at: new Date().toISOString(),
         })
         .select(
-          "user_id, display_name, full_name, country, favorite_programs, language_code, avatar_path",
+          "user_id, display_name, full_name, country, origin, destination, favorite_programs, language_code, avatar_path",
         )
         .single();
       if (error) throw error;
@@ -6708,7 +6738,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         .update({ avatar_path: newPath, updated_at: new Date().toISOString() })
         .eq("user_id", authenticatedUser.id)
         .select(
-          "user_id, display_name, full_name, country, favorite_programs, language_code, avatar_path",
+          "user_id, display_name, full_name, country, origin, destination, favorite_programs, language_code, avatar_path",
         )
         .single();
       if (profileError) {
@@ -7473,8 +7503,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <div className="ticket-route">
             <div>
               <small>{translateVisibleValue("ORIGEM", language)}</small>
-              <strong>GRU</strong>
-              <span>{translateVisibleValue("São Paulo", language)}</span>
+              <strong>{originRoute.code}</strong>
+              <span>{originRoute.label || "\u00a0"}</span>
             </div>
             <div className="route-line">
               <Icon name="plane" size={19} />
@@ -7482,8 +7512,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             </div>
             <div className="ticket-destination">
               <small>{translateVisibleValue("DESTINO", language)}</small>
-              <strong>CDG</strong>
-              <span>{translateVisibleValue("Paris, França", language)}</span>
+              <strong>{destinationRoute.code}</strong>
+              <span>{destinationRoute.label || "\u00a0"}</span>
             </div>
           </div>
           <div className="ticket-footer">
@@ -10265,6 +10295,34 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <option value="China">China</option>
             <option value="Outro">Outro</option>
           </select>
+        </label>
+        <label className="field-label">
+          {translateVisibleValue("Origem da viagem", language)}
+          <input
+            value={profileForm.origin}
+            onChange={(event) =>
+              setProfileForm((current) => ({
+                ...current,
+                origin: event.target.value,
+              }))
+            }
+            placeholder="GRU — São Paulo"
+            maxLength={80}
+          />
+        </label>
+        <label className="field-label">
+          {translateVisibleValue("Destino da viagem", language)}
+          <input
+            value={profileForm.destination}
+            onChange={(event) =>
+              setProfileForm((current) => ({
+                ...current,
+                destination: event.target.value,
+              }))
+            }
+            placeholder="CDG — Paris, França"
+            maxLength={80}
+          />
         </label>
         <div className="favorite-programs">
           <span className="field-label">Programas favoritos</span>
