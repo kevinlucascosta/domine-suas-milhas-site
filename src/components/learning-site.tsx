@@ -7369,6 +7369,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           >
             <Icon name="globe" size={17} /> {copy.language}
           </button>
+          <button onClick={(event) => { toggleTheme(event); setMobileMenuOpen(false); }}>
+            <span aria-hidden="true">✦</span> {theme === "dark" ? "Tema claro" : "Tema escuro"}
+          </button>
         </div>
       )}
       {installConfirmOpen && (
