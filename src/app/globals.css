@@ -360,8 +360,8 @@ html[data-motion="on"] .theme-toggle-cloud { animation: theme-cloud-move 6s ease
   .header-inner { min-width: 0; }
   .header-right { min-width: 0; flex-shrink: 0; overflow: visible; }
   .header-course-link, .install-app-button { display: none; }
-  .language-wrap { display: block; }
-  .theme-toggle-button { display: inline-flex; width: 48px; min-width: 48px; }
+  .header-right .language-wrap { display: block !important; }
+  .header-right .theme-toggle-button { display: inline-flex !important; width: 48px; min-width: 48px; }
   .language-trigger { gap: 4px; padding: 8px 7px; font-size: 11px; }
   .language-trigger > svg:first-child { display: none; }
   .profile-chip, .mobile-menu-button { display: flex; flex-shrink: 0; }
