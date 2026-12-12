@@ -13,6 +13,12 @@ export const metadata: Metadata = {
     icon: "/milhas-rotadas-logo.png",
     apple: "/milhas-rotadas-logo.png",
   },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Milhas Rotadas",
+  },
 };
 
 export const viewport: Viewport = {
