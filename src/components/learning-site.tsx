@@ -591,6 +591,7 @@ const visualTranslationRows: TranslationRow[] = [
     "法国巴黎",
   ],
   ["PASSAGEIRO", "PASSENGER", "PASSAGEIRO", "PASAJERO", "乗客", "乘客"],
+  ["Usuário", "User", "Utilizador", "Usuario", "ユーザー", "用户"],
   ["VALOR", "VALUE", "VALOR", "VALOR", "価値", "价值"],
   ["SEU SALDO", "YOUR BALANCE", "O SEU SALDO", "TU SALDO", "残高", "你的余额"],
   ["NÍVEL 03", "LEVEL 03", "NÍVEL 03", "NIVEL 03", "レベル03", "等级03"],
@@ -5616,6 +5617,10 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       ? authenticatedUser.user_metadata.full_name
       : (authenticatedUser?.email?.split("@")[0] ?? "Entrar");
   const profileName = studentProfile?.display_name ?? accountName;
+  const passengerName =
+    authenticatedUser && profileName.trim() && profileName !== "Entrar"
+      ? profileName
+      : translateVisibleValue("Usuário", language);
   const googleAvatarUrl = getGoogleProfileImage(authenticatedUser);
   const preferredAvatarSource: AvatarSource =
     authenticatedUser?.user_metadata?.avatar_preference === "google"
@@ -7483,7 +7488,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </div>
           <div className="ticket-footer">
             <span>
-              {translateVisibleValue("PASSAGEIRO", language)}<strong>João Silva</strong>
+              {translateVisibleValue("PASSAGEIRO", language)}<strong>{passengerName}</strong>
             </span>
             <span>
               {translateVisibleValue("VALOR", language)}<strong>23.800 pts</strong>
