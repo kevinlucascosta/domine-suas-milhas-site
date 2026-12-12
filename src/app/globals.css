@@ -354,6 +354,16 @@ html[data-motion="on"] .theme-toggle-cloud { animation: theme-cloud-move 6s ease
   .bottom-nav { height: 66px; }.bottom-nav-item { font-size: 8px; }.bottom-nav-icon { height: 24px; }.toast { max-width: calc(100% - 30px); white-space: normal; text-align: center; justify-content: center; }
 }
 
+/* Keep the essential account controls visible when the compact header cannot
+   fit every desktop control. Language/theme remain available from the menu. */
+@media (max-width: 700px) {
+  .header-inner { min-width: 0; }
+  .header-right { min-width: 0; flex-shrink: 0; overflow: visible; }
+  .header-course-link, .language-wrap, .theme-toggle-button, .install-app-button { display: none; }
+  .profile-chip, .mobile-menu-button { display: flex; flex-shrink: 0; }
+  .mobile-menu-button { display: grid; }
+}
+
 /* Student profile setup and secure avatar controls */
 .profile-empty, .profile-setup { max-width: 760px; margin: 34px auto; padding: clamp(24px, 5vw, 48px); }
 .profile-empty { text-align: center; }.profile-empty > svg { color: var(--blue); margin-bottom: 12px; }
