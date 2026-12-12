@@ -92,6 +92,10 @@ async function claimAccessWithSessionRetry(accessToken?: string) {
 type AvatarSource = "google" | "uploaded";
 type CourseAccessStatus =
   "idle" | "checking" | "granted" | "pending" | "unavailable";
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
 type ImageMetadata = Record<string, unknown>;
 type StudentProfile = {
   user_id: string;
@@ -5433,6 +5437,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const [missionView, setMissionView] = useState<MissionView>("map");
   const [toast, setToast] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
+    null,
+  );
   const [coverMotion, setCoverMotion] = useState({
     x: 0,
     y: 0,
@@ -5473,6 +5480,23 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const handleInstalled = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
   useEffect(() => {
     if (slide !== 2) return;
     if (new URLSearchParams(window.location.search).get("mode") === "login") {
@@ -6510,6 +6534,13 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     window.dispatchEvent(new Event("domine-motion-change"));
   };
 
+  const installApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
+
   const toggleFavoriteProgram = (program: string) => {
     setProfileForm((current) => ({
       ...current,
@@ -7159,6 +7190,18 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </span>
         </button>
         <div className="header-right">
+          {installPrompt && (
+            <button
+              type="button"
+              className="install-app-button"
+              onClick={() => void installApp()}
+              aria-label="Instalar aplicativo"
+              title="Instalar aplicativo"
+            >
+              <Icon name="download" size={15} />
+              <span>Instalar app</span>
+            </button>
+          )}
           <button
             type="button"
             className="motion-preference-button"
