@@ -7317,10 +7317,11 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         aria-label="Visitar Sky Tech"
       >
         <Image
-          src="/sky-tech-icon.png"
+          src="/sky-tech-logo.png"
           alt=""
-          width={36}
-          height={36}
+          width={46}
+          height={28}
+          style={{ objectFit: "contain" }}
         />
         <span>Sky Tech</span>
       </a>
