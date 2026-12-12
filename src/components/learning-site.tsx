@@ -7164,7 +7164,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const handleCoverPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     // Support both mouse and touch dragging. The card itself opts into a
     // touch gesture, while the surrounding visual keeps normal page scroll.
-    if (!animationsEnabled || (event.pointerType !== "mouse" && event.pointerType !== "touch")) return;
+    const isTouch = event.pointerType === "touch";
+    if ((!animationsEnabled && !isTouch) || (event.pointerType !== "mouse" && !isTouch)) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const normalizedX = Math.max(
       -1,
@@ -7191,7 +7192,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   };
 
   const handleCoverPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!animationsEnabled || (event.pointerType !== "mouse" && event.pointerType !== "touch")) return;
+    const isTouch = event.pointerType === "touch";
+    if ((!animationsEnabled && !isTouch) || (event.pointerType !== "mouse" && !isTouch)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setCoverMotion((current) => ({ ...current, scale: 1.025 }));
   };
