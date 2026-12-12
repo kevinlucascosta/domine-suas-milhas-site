@@ -7499,7 +7499,6 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         </div>
         <h2 className="hero-entrance hero-entrance--title" role="heading" aria-level={1}>
           {copy.slides[0].title}
-          <span className="headline-dot">.</span>
         </h2>
         <p className="cover-subtitle hero-entrance hero-entrance--subtitle">{copy.slides[0].description}</p>
         <div className="cover-actions hero-entrance hero-entrance--actions">

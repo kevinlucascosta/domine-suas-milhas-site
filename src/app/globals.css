@@ -358,9 +358,9 @@ html[data-motion="on"] .theme-toggle-cloud { animation: theme-cloud-move 6s ease
    fit every desktop control. Language/theme remain available from the menu. */
 @media (max-width: 700px) {
   .header-inner { min-width: 0; }
-  .header-right { min-width: 0; flex-shrink: 0; overflow: visible; }
+  .header-right { min-width: 0; flex-shrink: 0; overflow: visible; gap: 8px; }
   .header-course-link, .install-app-button { display: none; }
-  .header-right .language-wrap { display: block !important; }
+  .header-right .language-wrap { display: block !important; margin-left: 4px; }
   .header-right .theme-toggle-button { display: inline-flex !important; width: 48px; min-width: 48px; }
   .language-trigger { gap: 4px; padding: 8px 7px; font-size: 11px; }
   .language-trigger > svg:first-child { display: none; }
