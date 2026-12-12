@@ -5450,6 +5450,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     null,
   );
   const [installConfirmOpen, setInstallConfirmOpen] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const [coverMotion, setCoverMotion] = useState({
     x: 0,
     y: 0,
@@ -5499,7 +5500,11 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
     };
-    const handleInstalled = () => setInstallPrompt(null);
+    const handleInstalled = () => {
+      setInstallPrompt(null);
+      setInstalling(false);
+      notify("Aplicativo instalado com sucesso. Você já pode abri-lo pela tela inicial.");
+    };
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
     window.addEventListener("appinstalled", handleInstalled);
     return () => {
@@ -6554,17 +6559,41 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
 
   const installApp = async () => {
     if (!installPrompt) {
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+      if (isStandalone) {
+        notify("O aplicativo já está instalado neste dispositivo.");
+        return;
+      }
       notify("Use o menu do navegador para adicionar o site à tela inicial.");
       return;
     }
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    notify(
-      choice.outcome === "accepted"
-        ? "Instalação confirmada. Procure o app na tela inicial."
-        : "Instalação cancelada. Você pode tentar novamente pelo menu.",
-    );
-    setInstallPrompt(null);
+    setInstalling(true);
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "dismissed") {
+        setInstalling(false);
+        notify("Instalação cancelada. Você pode tentar novamente pelo menu.");
+        setInstallPrompt(null);
+        return;
+      }
+      notify("Instalando o aplicativo… Aguarde a confirmação do navegador.");
+      setInstallPrompt(null);
+      window.setTimeout(() => {
+        const isStandalone =
+          window.matchMedia("(display-mode: standalone)").matches ||
+          Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+        if (!isStandalone) {
+          setInstalling(false);
+          notify("O navegador aceitou o pedido. Se o app não aparecer, use o menu para adicioná-lo à tela inicial.");
+        }
+      }, 5000);
+    } catch {
+      setInstalling(false);
+      notify("Não foi possível iniciar a instalação. Tente novamente pelo menu do navegador.");
+    }
   };
 
   const toggleFavoriteProgram = (program: string) => {
@@ -7355,7 +7384,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       </div>
       {mobileMenuOpen && (
         <div className="mobile-header-menu">
-          <button onClick={() => setInstallConfirmOpen(true)}>
+          <button onClick={() => setInstallConfirmOpen(true)} disabled={installing}>
             <Icon name="download" size={17} /> Instalar aplicativo
           </button>
           <button onClick={() => goTo(13)}>
@@ -7402,6 +7431,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               <button
                 type="button"
                 className="button button-primary"
+                disabled={installing}
+                aria-busy={installing}
                 onClick={() => {
                   setInstallConfirmOpen(false);
                   void installApp();
