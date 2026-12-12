@@ -6540,7 +6540,12 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       return;
     }
     await installPrompt.prompt();
-    await installPrompt.userChoice;
+    const choice = await installPrompt.userChoice;
+    notify(
+      choice.outcome === "accepted"
+        ? "Instalação confirmada. Procure o app na tela inicial."
+        : "Instalação cancelada. Você pode tentar novamente pelo menu.",
+    );
     setInstallPrompt(null);
   };
 
