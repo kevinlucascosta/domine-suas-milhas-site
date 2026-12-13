@@ -1,4 +1,5 @@
 export const lesson01TranslationRows: [string, string, string, string, string, string][] = [
+  ["do módulo", "of the module", "do módulo", "del módulo", "モジュールの", "模块的"],
   ["CONTEÚDO DA AULA 01", "LESSON 01 CONTENT", "CONTEÚDO DA AULA 01", "CONTENIDO DE LA LECCIÓN 01", "レッスン01の内容", "第01课内容"],
   ["Fundamentos das milhas", "Mileage fundamentals", "Fundamentos das milhas", "Fundamentos de las millas", "マイルの基礎", "里程基础"],
   ["Diferencie pontos e milhas, entenda o que é um milheiro e conheça os programas de fidelidade das companhias aéreas.", "Tell points and miles apart, understand what a thousand-mile unit is, and get to know airline loyalty programs.", "Distinga pontos e milhas, compreenda o que é um milheiro e conheça os programas de fidelidade das companhias aéreas.", "Diferencia puntos y millas, entiende qué es un millar y conoce los programas de fidelidad de las aerolíneas.", "ポイントとマイルの違い、1,000マイルの単位、航空会社のロイヤルティプログラムを学びます。", "区分积分和里程，了解一千里程的概念，并认识航空公司的忠诚度计划。"],

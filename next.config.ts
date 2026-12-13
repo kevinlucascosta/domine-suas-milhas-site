@@ -24,6 +24,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/material/\\[document\\]": [
+      "./private/lesson-01/**/*.pdf",
+      "./private/course-materials/**/*.pdf",
+      "./private/course-materials-translated/**/*.pdf",
+    ],
+  },
   experimental: {
     agentUpgrade: "security",
   },

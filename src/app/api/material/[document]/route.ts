@@ -2,17 +2,28 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { courseLessons } from "@/lib/course-lessons";
 
 export const runtime = "nodejs";
 
 const documentFiles = {
   "o-que-sao-milhas": {
     filename: "o-que-sao-milhas.pdf",
+    directory: "lesson-01",
   },
   "programas-de-fidelidade": {
     filename: "programas-de-fidelidade.pdf",
+    directory: "lesson-01",
   },
-} as const;
+  ...Object.fromEntries(
+    courseLessons.map((lesson) => [
+      lesson.materialKey,
+      { filename: `${lesson.materialKey}.pdf`, directory: "course-materials" },
+    ]),
+  ),
+} as Record<string, { filename: string; directory: string }>;
+
+const translatedLocales = new Set(["en", "es", "pt-PT", "ja", "zh"]);
 
 type DocumentKey = keyof typeof documentFiles;
 
@@ -21,7 +32,7 @@ function isDocumentKey(value: string): value is DocumentKey {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ document: string }> },
 ) {
   const { document } = await params;
@@ -59,12 +70,27 @@ export async function GET(
   }
 
   const material = documentFiles[document];
-  const file = await readFile(join(process.cwd(), "private", "lesson-01", material.filename));
+  const requestedLanguage = new URL(request.url).searchParams.get("language");
+  const translated = material.directory === "course-materials"
+    && requestedLanguage !== null
+    && requestedLanguage !== "pt-BR";
+  if (translated && !translatedLocales.has(requestedLanguage)) {
+    return NextResponse.json({ error: "unsupported_language" }, { status: 400 });
+  }
+  const filePath = translated
+    ? join(process.cwd(), "private", "course-materials-translated", requestedLanguage!, material.filename)
+    : join(process.cwd(), "private", material.directory, material.filename);
+  const file = await readFile(
+    filePath,
+  );
+  const downloadFilename = translated
+    ? `${document}-${requestedLanguage}.pdf`
+    : material.filename;
 
   return new NextResponse(file, {
     headers: {
       "Cache-Control": "private, no-store",
-      "Content-Disposition": `inline; filename="${material.filename}"`,
+      "Content-Disposition": `inline; filename="${downloadFilename}"`,
       "Content-Type": "application/pdf",
       "X-Content-Type-Options": "nosniff",
     },

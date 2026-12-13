@@ -18,7 +18,7 @@ import {
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import {
   localizedRouteTitle,
@@ -35,6 +35,20 @@ import { lesson01TranslationRows } from "@/lib/lesson-01-translations";
 import { courseMissionCopy } from "@/lib/course-missions-translations";
 import { siteAuditTranslationRows } from "@/lib/site-audit-translations";
 import { lessonQuestionUi } from "@/lib/lesson-01-question-ui";
+import {
+  allCourseLessons,
+  courseMaterialReaderCopy,
+  courseLessonUi,
+  courseLessonPageCopy,
+  courseLessons,
+  courseModules,
+  foundationLesson01,
+  getCourseLessonDescription,
+  getCourseLessonTitle,
+  getCourseModuleTitle,
+} from "@/lib/course-lessons";
+import { getCourseLessonProgressState, getCourseModuleProgressState, isCourseMapProgressReady } from "@/lib/course-lesson-progress";
+import { getCourseLessonObjectives } from "@/lib/course-lesson-objectives";
 import CoverflowDocuments from "@/components/ui/coverflow-documents";
 import { canPersistPreferences, CookiePreferences, CookiePreferencesLink } from "@/components/cookie-preferences";
 import {
@@ -151,6 +165,31 @@ const travelerTestimonials = [
     height: 397,
   },
 ];
+
+const preloadedTestimonialImages = new Map<string, Promise<void>>();
+
+function preloadTestimonialImages(sources: string[]) {
+  if (typeof window === "undefined") return Promise.resolve();
+
+  return Promise.all(
+    sources.map((source) => {
+      const cached = preloadedTestimonialImages.get(source);
+      if (cached) return cached;
+
+      const image = new window.Image();
+      image.decoding = "async";
+      image.src = source;
+      const decoded = image.decode().then(
+        () => undefined,
+        () => {
+          preloadedTestimonialImages.delete(source);
+        },
+      );
+      preloadedTestimonialImages.set(source, decoded);
+      return decoded;
+    }),
+  );
+}
 
 function safeProfileImageUrl(value: unknown) {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -5180,6 +5219,13 @@ const modules = [
     meta: "4 aulas • 48 min",
     state: "done",
     icon: "book" as IconName,
+    lessons: [
+      ["Fundamentos das milhas", "Em andamento • 15:08"],
+      ["O que são programas?", "Próxima aula • 04:20"],
+      ["Cartões que pontuam", "Próxima aula • 08:45"],
+      ["Como acumular", "Próxima aula • 12:30"],
+      ["Resumo do módulo", "Quiz • 05 questões"],
+    ],
   },
   {
     number: "02",
@@ -5187,6 +5233,13 @@ const modules = [
     meta: "5 aulas • 1h 15min",
     state: "current",
     icon: "spark" as IconName,
+    lessons: [
+      ["Programas de fidelidade", "Em andamento • 18:20"],
+      ["Smiles, Azul e LATAM", "Próxima aula • 13:10"],
+      ["Transferências bonificadas", "Próxima aula • 16:45"],
+      ["Como escolher um programa", "Próxima aula • 14:05"],
+      ["Resumo do módulo", "Quiz • 05 questões"],
+    ],
   },
   {
     number: "03",
@@ -5194,8 +5247,17 @@ const modules = [
     meta: "6 aulas • 1h 32min",
     state: "open",
     icon: "creditCard" as IconName,
+    lessons: [
+      ["Cartões que pontuam", "Disponível • 16:30"],
+      ["Categorias e multiplicadores", "Próxima aula • 12:40"],
+      ["Anuidade e benefícios", "Próxima aula • 15:20"],
+      ["Escolhendo o cartão certo", "Próxima aula • 17:10"],
+      ["Estratégia de gastos", "Próxima aula • 14:50"],
+      ["Resumo do módulo", "Quiz • 05 questões"],
+    ],
   },
 ];
+type CourseModule = (typeof modules)[number];
 
 const travelMemories = [
   {
@@ -5261,8 +5323,11 @@ type LessonQuestion = {
   documentId: string;
   prompt: string;
   options: string[];
-  correctIndex: number;
-  explanation: string;
+  correctIndex?: number;
+  explanation?: string;
+  selectedIndex?: number;
+  answeredAt?: string;
+  xpAwarded?: number;
 };
 type MissionView = "map" | "all" | "in-progress" | "completed";
 
@@ -5323,6 +5388,42 @@ const siteNotice: Record<
 export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const slide = pageIndex;
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const lessonHeadingRef = useRef<HTMLHeadingElement>(null);
+  const requestedModule = searchParams.get("module");
+  const requestedLesson = searchParams.get("lesson");
+  const selectedCatalogLesson = courseLessons.find(
+    (lesson) => lesson.id === requestedLesson,
+  );
+  const selectedLegacyLesson = requestedLesson === foundationLesson01.id;
+  const selectedCourseModule = selectedCatalogLesson
+    ? courseModules.find((module) => module.id === selectedCatalogLesson.moduleId)
+    : undefined;
+  const [activeLegacyModuleNumber, setActiveLegacyModuleNumber] = useState("01");
+  const activeModule: CourseModule =
+    modules.find((module) => module.number === activeLegacyModuleNumber) ?? modules[0];
+  const activeModuleNumber = selectedCourseModule?.number ?? activeModule.number;
+  const activeLessonNumber = selectedCatalogLesson
+    ? String(selectedCatalogLesson.number).padStart(2, "0")
+    : "01";
+  const activeModuleLessons = selectedCatalogLesson
+    ? allCourseLessons.filter((lesson) => lesson.moduleId === selectedCatalogLesson.moduleId)
+    : activeModule.number === "01"
+      ? allCourseLessons.filter((lesson) => lesson.moduleId === "fundamentos")
+      : [];
+  const activeLessonIndex = activeModuleLessons.findIndex(
+    (lesson) => lesson.id === (selectedCatalogLesson?.id ?? (selectedLegacyLesson || !requestedLesson ? foundationLesson01.id : undefined)),
+  );
+  const currentLessonPosition = Math.max(0, activeLessonIndex) + 1;
+  const currentCourseLessonId = selectedCatalogLesson?.id ?? (selectedLegacyLesson || !requestedLesson ? foundationLesson01.id : null);
+  const globalLessonIndex = allCourseLessons.findIndex((lesson) => lesson.id === currentCourseLessonId);
+  const previousCourseLesson = globalLessonIndex > 0 ? allCourseLessons[globalLessonIndex - 1] : undefined;
+  const nextCourseLesson = globalLessonIndex >= 0 ? allCourseLessons[globalLessonIndex + 1] : undefined;
+  const invalidCatalogRequest = Boolean(
+    requestedLesson &&
+      !selectedCatalogLesson &&
+      requestedLesson !== foundationLesson01.id,
+  );
   const scrollPosition = useSyncExternalStore(
     slide === 0 ? subscribeScrollPosition : subscribeWithoutScroll,
     readScrollPosition,
@@ -5338,6 +5439,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   // experience. This keeps the selected language stable when Next remounts
   // the site while navigating between course, quiz, missions and profile.
   const language = storedLanguage;
+  const activeLessonTitle = selectedCatalogLesson
+    ? getCourseLessonTitle(selectedCatalogLesson.id, selectedCatalogLesson.title, language)
+    : getCourseLessonTitle(foundationLesson01.id, activeModule.title, language);
   const theme = useSyncExternalStore(subscribeTheme, readTheme, serverTheme);
   const animationsEnabled = useSyncExternalStore(
     subscribeMotionPreference,
@@ -5375,15 +5479,48 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   useEffect(() => {
     const path = window.location.pathname.replace(/\/$/, "") || "/";
     const routeTitle = localizedRouteTitle(path, language);
+    const pageTitle = slide === 6 ? activeLessonTitle : routeTitle;
     document.title =
       path === "/"
         ? localizedSiteTitle(language)
-        : `${routeTitle} | ${localizedSiteTitle(language)}`;
+        : `${pageTitle} | ${localizedSiteTitle(language)}`;
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", localizedSiteDescription(language));
     document.documentElement.lang = language === "zh" ? "zh-CN" : language;
-  }, [language, slide]);
+  }, [language, slide, activeLessonTitle]);
+  useEffect(() => {
+    if (slide === 6 && requestedLesson) lessonHeadingRef.current?.focus({ preventScroll: true });
+  }, [slide, requestedLesson]);
+  useEffect(() => {
+    if (slide !== 6) return;
+    if (invalidCatalogRequest) {
+      router.replace("/curso");
+      return;
+    }
+    if (selectedCatalogLesson && requestedModule && requestedModule !== selectedCatalogLesson.moduleId && requestedModule !== selectedCourseModule?.number) {
+      router.replace(`/aula?module=${encodeURIComponent(selectedCatalogLesson.moduleId)}&lesson=${encodeURIComponent(selectedCatalogLesson.id)}`);
+      return;
+    }
+    if (selectedLegacyLesson && requestedModule && requestedModule !== "fundamentos" && requestedModule !== "01") {
+      router.replace(`/aula?module=fundamentos&lesson=${encodeURIComponent(foundationLesson01.id)}`);
+      return;
+    }
+    if (!requestedLesson && requestedModule) {
+      const normalizedModule = requestedModule.padStart(2, "0");
+      if (courseModules.some((module) => module.number === normalizedModule)) {
+        const targetModule = courseModules.find((module) => module.number === normalizedModule);
+        const firstLesson = targetModule && allCourseLessons.find((lesson) => lesson.moduleId === targetModule.id);
+        if (firstLesson) {
+          router.replace(`/aula?module=${encodeURIComponent(firstLesson.moduleId)}&lesson=${encodeURIComponent(firstLesson.id)}`);
+          return;
+        }
+      }
+      router.replace("/curso");
+      return;
+    }
+    if (!selectedCatalogLesson && !selectedLegacyLesson) setActiveLegacyModuleNumber("01");
+  }, [slide, requestedModule, requestedLesson, invalidCatalogRequest, router, selectedCatalogLesson, selectedLegacyLesson, selectedCourseModule]);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -5433,6 +5570,9 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     [],
   );
   const [missionsLoaded, setMissionsLoaded] = useState(false);
+  const [missionProgressLoadState, setMissionProgressLoadState] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [missionProgressUserId, setMissionProgressUserId] = useState<string | null>(null);
+  const [courseProgressUserId, setCourseProgressUserId] = useState<string | null>(null);
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
   const [quizRetrySeconds, setQuizRetrySeconds] = useState(0);
   const [quizSubmitting, setQuizSubmitting] = useState(false);
@@ -5441,6 +5581,13 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const quizRequestGuard = useRef(new QuizRequestGuard());
   const updateAuthenticatedUser = useCallback((user: User | null) => {
     if (quizRequestGuard.current.setUser(user?.id ?? null)) {
+      setLessonQuestionAttempts([]);
+      setMissionCompletions([]);
+      setCourseProgressLoadState(user ? "loading" : "unavailable");
+      setMissionProgressLoadState(user ? "loading" : "unavailable");
+      setCourseProgressUserId(null);
+      setMissionProgressUserId(null);
+      setMissionsLoaded(!user);
       quizLockRequestGeneration.current += 1;
       quizSubmissionInFlight.current = false;
       setQuizSubmitting(false);
@@ -5455,6 +5602,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     review: LessonQuestion[];
     challenge: LessonQuestion[];
   }>({ review: [], challenge: [] });
+  const [lessonQuestionsLoadState, setLessonQuestionsLoadState] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [lessonQuestionsReload, setLessonQuestionsReload] = useState(0);
   const [lessonQuestionAttempts, setLessonQuestionAttempts] = useState<
     LessonQuestionAttempt[]
   >([]);
@@ -5462,6 +5611,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     LessonQuizXpEntry[]
   >([]);
   const [lessonQuizLoaded, setLessonQuizLoaded] = useState(false);
+  const [courseProgressLoadState, setCourseProgressLoadState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [lessonSummary, setLessonSummary] = useState<{
     mode: LessonQuestionMode;
     correct: number;
@@ -5469,6 +5619,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     xp: number;
   } | null>(null);
   const [missionView, setMissionView] = useState<MissionView>("map");
+  const [courseMapFilter, setCourseMapFilter] = useState<"all" | "completed" | "in-progress">("all");
   const [toast, setToast] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
@@ -5516,6 +5667,10 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  useEffect(() => {
+    const nextIndex = (testimonialIndex + 1) % travelerTestimonials.length;
+    void preloadTestimonialImages([travelerTestimonials[nextIndex].image]);
+  }, [testimonialIndex]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     if ("serviceWorker" in navigator) {
@@ -5614,12 +5769,15 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         window.localStorage.getItem(LESSON_QUIZ_XP_KEY) ?? "[]",
       );
       if (Array.isArray(savedAttempts)) {
-        setLessonQuestionAttempts(savedAttempts);
+        const legacyAttempts = savedAttempts.filter(
+          (item) => !String(item.questionId).includes("-lesson-"),
+        );
+        setLessonQuestionAttempts(legacyAttempts);
         lessonQuestionLockRef.current = new Set(
-          savedAttempts
-            .filter(
-              (item) => isLessonQuestionLocked(item.answeredAt),
-            )
+          legacyAttempts
+            .filter((item) => isLessonQuestionLocked(item.answeredAt) || (
+              item.questionId.includes("-lesson-") && item.xpAwarded > 0
+            ))
             .map((item) => item.questionId),
         );
       }
@@ -5634,16 +5792,24 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     if (!lessonQuizLoaded || courseAccessStatus !== "granted") return;
     window.localStorage.setItem(
       LESSON_QUIZ_ATTEMPTS_KEY,
-      JSON.stringify(lessonQuestionAttempts),
+      JSON.stringify(lessonQuestionAttempts.filter((item) => !item.questionId.includes("-lesson-"))),
     );
     window.localStorage.setItem(
       LESSON_QUIZ_XP_KEY,
-      JSON.stringify(lessonQuizXpEntries),
+      JSON.stringify(lessonQuizXpEntries.filter((item) => !item.id.includes("-lesson-"))),
     );
   }, [courseAccessStatus, lessonQuestionAttempts, lessonQuizLoaded, lessonQuizXpEntries]);
   useEffect(() => {
-    if (!authenticatedUser || !hasSupabaseBrowserConfig()) return;
+    if (!authenticatedUser || !hasSupabaseBrowserConfig()) {
+      setLessonQuestionAttempts([]);
+      setCourseProgressUserId(null);
+      setCourseProgressLoadState("unavailable");
+      return;
+    }
     let active = true;
+    setCourseProgressLoadState("loading");
+    setLessonQuestionAttempts([]);
+    setCourseProgressUserId(null);
     const client = createSupabaseClient();
     void Promise.all([
       client
@@ -5653,23 +5819,50 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         .from("xp_events")
         .select("id, points, created_at")
         .eq("source", "lesson_01_question"),
-    ]).then(([attemptsResult, xpResult]) => {
-        if (!active || attemptsResult.error || !attemptsResult.data) return;
-        const attempts = attemptsResult.data.map((item) => ({
+      client
+        .from("course_lesson_question_attempts")
+        .select("question_id, selected_index, xp_awarded, answered_at"),
+      client
+        .from("xp_events")
+        .select("id, points, created_at")
+        .eq("source", "course_lesson_question"),
+    ]).then(([attemptsResult, xpResult, courseAttemptsResult, courseXpResult]) => {
+        if (!active) return;
+        if (attemptsResult.error || !attemptsResult.data || courseAttemptsResult.error) {
+          setLessonQuestionAttempts([]);
+          setCourseProgressUserId(null);
+          setCourseProgressLoadState("unavailable");
+          return;
+        }
+        const attempts = [
+          ...attemptsResult.data,
+          ...(courseAttemptsResult.error ? [] : courseAttemptsResult.data ?? []),
+        ].map((item) => ({
           questionId: item.question_id,
           selectedIndex: item.selected_index,
           answeredAt: new Date(item.answered_at).getTime(),
           xpAwarded: item.xp_awarded,
         }));
         setLessonQuestionAttempts(attempts);
+        setCourseProgressUserId(authenticatedUser.id);
+        setCourseProgressLoadState("ready");
         if (!xpResult.error && xpResult.data) {
           setLessonQuizXpEntries(
-            xpResult.data.map((item) => ({
+            [
+              ...xpResult.data,
+              ...(courseXpResult.error ? [] : courseXpResult.data ?? []),
+            ].map((item) => ({
               id: item.id,
               amount: item.points,
               awardedAt: new Date(item.created_at).getTime(),
             })),
           );
+        }
+      }).catch(() => {
+        if (active) {
+          setLessonQuestionAttempts([]);
+          setCourseProgressUserId(null);
+          setCourseProgressLoadState("unavailable");
         }
       });
     return () => { active = false; };
@@ -5762,9 +5955,21 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     const attempt = lessonQuestionAttempts.find(
       (item) => item.questionId === questionId,
     );
-    return attempt && isLessonQuestionLocked(attempt.answeredAt)
+    if (!attempt) return undefined;
+    const isNewCatalogQuestion = questionId.includes("-lesson-");
+    return isNewCatalogQuestion && attempt.xpAwarded > 0
       ? attempt
-      : undefined;
+      : isLessonQuestionLocked(attempt.answeredAt) ? attempt : undefined;
+  };
+
+  const getCurrentLessonQuizProgress = () => {
+    if (!currentCourseLessonId || currentCourseLessonId === foundationLesson01.id) {
+      return { answered: 0, total: 0, percent: 0 };
+    }
+    const questions = [...lessonQuestions.review, ...lessonQuestions.challenge];
+    const answered = questions.filter((question) => getLessonQuestionAttempt(question.id)).length;
+    const total = questions.length;
+    return { answered, total, percent: total ? Math.round((answered / total) * 100) : 0 };
   };
 
   const notify = (message: string) => {
@@ -5794,7 +5999,38 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           ? 5
           : 10
         : 0;
-    if (authenticatedUser && hasSupabaseBrowserConfig()) {
+    const isNewCatalogLesson = Boolean(currentCourseLessonId && currentCourseLessonId !== foundationLesson01.id);
+    let recordedSelectedIndex = selectedIndex;
+    if (isNewCatalogLesson) {
+      try {
+        const response = await fetch(
+          `/api/course-lessons/${encodeURIComponent(currentCourseLessonId ?? "")}/questions?language=${encodeURIComponent(language)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ questionId: question.id, selectedIndex }),
+          },
+        );
+        const result = await response.json();
+        if (!response.ok) throw new Error("answer_recording_unavailable");
+        answeredAt = new Date(result.answeredAt).getTime();
+        xpAwarded = result.xpAwarded;
+        accepted = result.newlyAnswered && xpAwarded > 0;
+        recordedSelectedIndex = result.selectedIndex;
+        setLessonQuestions((current) => ({
+          review: current.review.map((item) => item.id === question.id
+            ? { ...item, correctIndex: result.correctIndex, explanation: result.explanation }
+            : item),
+          challenge: current.challenge.map((item) => item.id === question.id
+            ? { ...item, correctIndex: result.correctIndex, explanation: result.explanation }
+            : item),
+        }));
+      } catch {
+        lessonQuestionLockRef.current.delete(question.id);
+        notify("Não foi possível registrar a resposta agora.");
+        return;
+      }
+    } else if (authenticatedUser && hasSupabaseBrowserConfig()) {
       const { data, error } = await createSupabaseClient().rpc(
         "record_lesson_question_attempt",
         { p_question_id: question.id, p_selected_index: selectedIndex },
@@ -5806,7 +6042,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     }
     setLessonQuestionAttempts((current) => [
       ...current.filter((item) => item.questionId !== question.id),
-      { questionId: question.id, selectedIndex, answeredAt, xpAwarded },
+      { questionId: question.id, selectedIndex: recordedSelectedIndex, answeredAt, xpAwarded },
     ]);
     if (xpAwarded) {
       setLessonQuizXpEntries((current) =>
@@ -6141,21 +6377,47 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       return;
     }
     let active = true;
-    void fetch(`/api/lesson-01/questions?language=${encodeURIComponent(language)}`)
+    const isNewCatalogLesson = Boolean(currentCourseLessonId && currentCourseLessonId !== foundationLesson01.id);
+    const endpoint = isNewCatalogLesson
+      ? `/api/course-lessons/${encodeURIComponent(currentCourseLessonId ?? "")}/questions?language=${encodeURIComponent(language)}`
+      : `/api/lesson-01/questions?language=${encodeURIComponent(language)}`;
+    setLessonQuestionsLoadState("loading");
+    setLessonQuestions({ review: [], challenge: [] });
+    void fetch(endpoint)
       .then(async (response) => {
         if (!response.ok) throw new Error("lesson_questions_unavailable");
         return response.json() as Promise<{ review: LessonQuestion[]; challenge: LessonQuestion[] }>;
       })
       .then((questions) => {
-        if (active) setLessonQuestions(questions);
+        if (active) {
+          setLessonQuestions(questions);
+          setLessonQuestionsLoadState("ready");
+          if (isNewCatalogLesson) {
+            const savedAttempts = [...questions.review, ...questions.challenge]
+              .filter((item) => item.selectedIndex !== undefined && item.answeredAt)
+              .map((item) => ({
+                questionId: item.id,
+                selectedIndex: item.selectedIndex as number,
+                answeredAt: new Date(item.answeredAt as string).getTime(),
+                xpAwarded: item.xpAwarded ?? 0,
+              }));
+            setLessonQuestionAttempts((current) => [
+              ...current.filter((attempt) => !savedAttempts.some((saved) => saved.questionId === attempt.questionId)),
+              ...savedAttempts,
+            ]);
+          }
+        }
       })
       .catch(() => {
-        if (active) setLessonQuestions({ review: [], challenge: [] });
+        if (active) {
+          setLessonQuestions({ review: [], challenge: [] });
+          setLessonQuestionsLoadState("unavailable");
+        }
       });
     return () => {
       active = false;
     };
-  }, [courseAccessStatus, language]);
+  }, [courseAccessStatus, currentCourseLessonId, language, lessonQuestionsReload]);
 
   useEffect(() => {
     let active = true;
@@ -6252,13 +6514,18 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     let active = true;
     if (!authenticatedUser || !hasSupabaseBrowserConfig()) {
       setMissionCompletions([]);
-      setMissionsLoaded(Boolean(!authenticatedUser));
+      setMissionProgressUserId(null);
+      setMissionsLoaded(!authenticatedUser);
+      setMissionProgressLoadState("unavailable");
       return () => {
         active = false;
       };
     }
 
     setMissionsLoaded(false);
+    setMissionProgressLoadState("loading");
+    setMissionCompletions([]);
+    setMissionProgressUserId(null);
     const supabase = createSupabaseClient();
     void supabase
       .from("learning_mission_completions")
@@ -6269,9 +6536,20 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         if (error) {
           console.warn("Could not load mission progress", error);
           setMissionCompletions([]);
+          setMissionProgressUserId(null);
+          setMissionProgressLoadState("unavailable");
         } else {
           setMissionCompletions((data ?? []) as MissionCompletion[]);
+          setMissionProgressUserId(authenticatedUser.id);
+          setMissionProgressLoadState("ready");
         }
+        setMissionsLoaded(true);
+      }, (error: unknown) => {
+        if (!active) return;
+        console.warn("Could not load mission progress", error);
+        setMissionCompletions([]);
+        setMissionProgressUserId(null);
+        setMissionProgressLoadState("unavailable");
         setMissionsLoaded(true);
       });
 
@@ -6917,6 +7195,14 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     router.push(
       siteRoutes[Math.max(0, Math.min(siteRoutes.length - 1, index))].path,
     );
+    setMobileMenuOpen(false);
+  };
+
+  const openModule = (moduleId: string) => {
+    const firstLesson = allCourseLessons.find((lesson) => lesson.moduleId === moduleId);
+    router.push(firstLesson
+      ? `/aula?module=${encodeURIComponent(moduleId)}&lesson=${encodeURIComponent(firstLesson.id)}`
+      : `/aula?module=${encodeURIComponent(moduleId)}`);
     setMobileMenuOpen(false);
   };
 
@@ -7813,6 +8099,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       const nextIndex =
         (next + travelerTestimonials.length) % travelerTestimonials.length;
       if (nextIndex === testimonialIndex) return;
+      void preloadTestimonialImages([travelerTestimonials[nextIndex].image]);
       testimonialTransitionLock.current = true;
       setTestimonialDirection(direction);
       setTestimonialIndex(nextIndex);
@@ -8871,11 +9158,44 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
 
   const renderCourseMap = () => {
     const missionCopy = courseMissionCopy[language] ?? courseMissionCopy["pt-BR"];
-    const localizedModules = modules.map((module, index) => ({
-      ...module,
-      title: missionCopy.moduleTitles[index] ?? module.title,
-      meta: missionCopy.moduleMeta[index] ?? module.meta,
-    }));
+    const lessonCopy = courseLessonUi[language] ?? courseLessonUi["pt-BR"];
+    const pageCopy = courseLessonPageCopy[language] ?? courseLessonPageCopy["pt-BR"];
+    const progressIsReady = isCourseMapProgressReady(
+      authenticatedUser?.id ?? null,
+      courseProgressUserId,
+      missionProgressUserId,
+      courseProgressLoadState,
+      missionProgressLoadState,
+      missionsLoaded,
+    );
+    const answeredQuestionIds = new Set(progressIsReady ? lessonQuestionAttempts.map((attempt) => attempt.questionId) : []);
+    const completedLessonIds = new Set(
+      (progressIsReady ? missionCompletions : [])
+        .filter((mission) => mission.mission_key === "lesson_01_complete")
+        .map(() => foundationLesson01.id),
+    );
+    const localizedModules = courseModules.map((module) => {
+      const lessons = allCourseLessons.filter((lesson) => lesson.moduleId === module.id);
+      const isCurrent = selectedCatalogLesson?.moduleId === module.id || (selectedLegacyLesson && module.id === "fundamentos");
+      const progress = getCourseModuleProgressState(lessons, answeredQuestionIds, completedLessonIds);
+      return {
+        ...module,
+        lessons,
+        progress,
+        state: progress === "completed" ? "done" : isCurrent || progress === "in-progress" ? "current" : "open",
+        meta: `${lessons.length} ${lessonCopy.lessons}`,
+        availability: lessons.some((lesson) => lesson.status === "published")
+          ? missionCopy.availableModules
+          : lessonCopy.preparing,
+      };
+    });
+    const publishedLessons = allCourseLessons.filter((lesson) => lesson.status === "published").length;
+    const plannedLessons = allCourseLessons.length;
+    const completedModules = localizedModules.filter((module) => module.progress === "completed").length;
+    const inProgressModules = localizedModules.filter((module) => module.progress === "in-progress").length;
+    const visibleModules = courseMapFilter === "all"
+      ? localizedModules
+      : localizedModules.filter((module) => module.progress === courseMapFilter);
     return <div className="course-layout">
       <div className="course-progress-card">
         <div>
@@ -8884,34 +9204,44 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <p>{missionCopy.trailDescription}</p>
         </div>
         <div className="course-progress-number">
-          <strong>2</strong>
-          <span>/ 3 {missionCopy.modules}</span>
+          <strong>{publishedLessons}</strong>
+          <span>/ {plannedLessons} {lessonCopy.plannedCount}</span>
         </div>
         <div className="course-bar">
-          <ProgressBar value={67} />
-          <span>{translateVisibleValue("67% da trilha disponível ·", language)} {earnedXp} XP</span>
+          <ProgressBar value={Math.round((publishedLessons / plannedLessons) * 100)} />
+          <span>{publishedLessons} {lessonCopy.publishedCount} · {earnedXp} XP</span>
         </div>
       </div>
       <div className="course-filter">
         <span className="small-label">{missionCopy.courseMap}</span>
         <div>
-          <button className="filter-button active">
-            {missionCopy.allModules} <b>3</b>
+          <button className={`filter-button ${courseMapFilter === "all" ? "active" : ""}`} aria-pressed={courseMapFilter === "all"} onClick={() => setCourseMapFilter("all")}>
+            {missionCopy.allModules} <b>{localizedModules.length}</b>
           </button>
-          <button className="filter-button">
-            {missionCopy.completedModules} <b>1</b>
+          <button className={`filter-button ${courseMapFilter === "completed" ? "active" : ""}`} aria-pressed={courseMapFilter === "completed"} onClick={() => setCourseMapFilter("completed")}>
+            {missionCopy.completedModules} <b>{progressIsReady ? completedModules : "–"}</b>
           </button>
-          <button className="filter-button">
-            {missionCopy.moduleInProgress} <b>1</b>
+          <button className={`filter-button ${courseMapFilter === "in-progress" ? "active" : ""}`} aria-pressed={courseMapFilter === "in-progress"} onClick={() => setCourseMapFilter("in-progress")}>
+            {missionCopy.moduleInProgress} <b>{progressIsReady ? inProgressModules : "–"}</b>
           </button>
         </div>
       </div>
       <div className="module-list">
-        {localizedModules.map((module) => (
+        {progressIsReady && visibleModules.length === 0 ? (
+          <div className="course-empty-state" role="status">{pageCopy.noLessonsInFilter}</div>
+        ) : !progressIsReady && courseMapFilter !== "all" ? (
+          <div className="course-empty-state" role="status">
+            {!authenticatedUser
+              ? pageCopy.signInToSeeProgress
+              : courseProgressLoadState === "loading" || missionProgressLoadState === "loading"
+                ? pageCopy.progressLoading
+                : pageCopy.progressUnavailable}
+          </div>
+        ) : visibleModules.map((module) => (
           <button
             key={module.number}
             className={`module-row ${module.state}`}
-            onClick={() => goTo(6)}
+            onClick={() => openModule(module.id)}
           >
             <span className={`module-number ${module.state}`}>
               <span>
@@ -8926,20 +9256,20 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               <Icon name={module.icon} size={19} />
             </span>
             <span className="module-info">
-              <b>{module.title}</b>
-              <small>{module.meta}</small>
+            <b>{getCourseModuleTitle(module.id, language)}</b>
+            <small>{module.meta}</small>
             </span>
             <span className="module-status">
-              {module.state === "done" ? (
+              {module.progress === "completed" ? (
                 <>
                   <Icon name="check" size={14} /> {missionCopy.completed}
                 </>
-              ) : module.state === "current" ? (
+              ) : module.progress === "in-progress" ? (
                 <>
                   <span className="status-live" /> {missionCopy.moduleInProgress}
                 </>
               ) : (
-                missionCopy.availableModules
+                module.availability
               )}
             </span>
             <Icon name="arrowRight" size={17} />
@@ -8947,93 +9277,122 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         ))}
       </div>
       <section className="course-coming-soon">
-        <span className="small-label">PRÓXIMAS AULAS</span>
-        <h4>Aulas a definir</h4>
-        <p>
-          Novos conteúdos estão sendo preparados para a próxima etapa da sua
-          jornada.
-        </p>
-        <div>
-          <span>Aula a definir</span>
-          <span>Aula a definir</span>
-          <span>Aula a definir</span>
+        <span className="small-label">{lessonCopy.nextLessons}</span>
+        <h4>{lessonCopy.nextLessons}</h4>
+        <p>{lessonCopy.courseDescription}</p>
+        <div className="course-coming-soon-list">
+          {allCourseLessons.map((lesson) => (
+            <Link
+              key={lesson.id}
+              href={`/aula?module=${encodeURIComponent(lesson.moduleId)}&lesson=${encodeURIComponent(lesson.id)}`}
+              className="course-coming-soon-item"
+            >
+              <span>{String(lesson.number).padStart(2, "0")}</span>
+              <b>{getCourseLessonTitle(lesson.id, lesson.title, language)}</b>
+              <small>{lesson.status === "published" ? lessonCopy.available : lessonCopy.preparing}</small>
+              <Icon name="arrowRight" size={15} />
+            </Link>
+          ))}
         </div>
       </section>
       <div className="course-tip">
         <Icon name="spark" size={18} />
         <span>
-          <b>Dica de especialista:</b> não tenha pressa. A consistência vale
-          mais que a velocidade.
+          <b>{pageCopy.specialistTip}</b> {pageCopy.consistencyTip}
         </span>
       </div>
     </div>;
   };
 
-  const renderLessonMaterials = () => (
+  const renderLessonMaterials = () => {
+    const overview = activeModule.number === "01"
+      ? {
+          description: "Diferencie pontos e milhas, entenda o que é um milheiro e conheça os programas de fidelidade das companhias aéreas.",
+          objectives: [
+            "Diferenciar pontos, que vêm de bancos e parceiros, de milhas.",
+            "Entender que um milheiro corresponde a 1.000 milhas.",
+            "Reconhecer programas como Smiles e TudoAzul e fazer o cadastro gratuito.",
+          ],
+        }
+      : activeModule.number === "02"
+        ? {
+            description: "Conheça os principais programas de fidelidade, compare benefícios e aprenda a transferir pontos com estratégia.",
+            objectives: [
+              "Identificar as diferenças entre os principais programas.",
+              "Encontrar boas oportunidades de transferência bonificada.",
+              "Escolher o programa mais adequado para cada viagem.",
+            ],
+          }
+        : {
+            description: "Aprenda a escolher cartões, aproveitar benefícios e transformar os gastos do dia a dia em pontos.",
+            objectives: [
+              "Comparar categorias, multiplicadores e benefícios.",
+              "Avaliar anuidade e custo-benefício do cartão.",
+              "Montar uma estratégia de gastos mais eficiente.",
+            ],
+          };
+    return (
     <div className="lesson-materials">
       <div className="module-overview card-surface">
         <div className="module-overview-heading">
           <div>
-            <span className="small-label">CONTEÚDO DA AULA 01</span>
-            <h4>Fundamentos das milhas</h4>
-            <p>
-              Diferencie pontos e milhas, entenda o que é um milheiro e
-              conheça os programas de fidelidade das companhias aéreas.
-            </p>
+            <span className="small-label">{courseLessonPageCopy[language]?.lessonContent ?? courseLessonPageCopy["pt-BR"].lessonContent} {activeLessonNumber}</span>
+            <h4>{activeModule.title}</h4>
+            <p>{overview.description}</p>
           </div>
           <span className="module-completion">
             <b>20%</b>
-            <small>do módulo</small>
+            <small>{translateVisibleValue("do módulo", language)}</small>
           </span>
         </div>
         <div className="module-objectives">
-          <span className="small-label">OBJETIVOS DESTA AULA</span>
+          <span className="small-label">{translateVisibleValue("OBJETIVOS DESTA AULA", language)}</span>
           <div>
             <span>01</span>
-            <p>Diferenciar pontos, que vêm de bancos e parceiros, de milhas.</p>
+            <p>{translateVisibleValue(overview.objectives[0], language)}</p>
           </div>
           <div>
             <span>02</span>
-            <p>Entender que um milheiro corresponde a 1.000 milhas.</p>
+            <p>{translateVisibleValue(overview.objectives[1], language)}</p>
           </div>
           <div>
             <span>03</span>
-            <p>Reconhecer programas como Smiles e TudoAzul e fazer o cadastro gratuito.</p>
+            <p>{translateVisibleValue(overview.objectives[2], language)}</p>
           </div>
         </div>
       </div>
       <div className="pedagogy-card card-surface">
         <div className="pedagogy-heading">
           <div>
-            <span className="small-label">MODELO PEDAGÓGICO</span>
-            <h4>Uma aula em oito movimentos.</h4>
+            <span className="small-label">{translateVisibleValue("MODELO PEDAGÓGICO", language)}</span>
+            <h4>{translateVisibleValue("Uma aula em oito movimentos.", language)}</h4>
           </div>
-          <span className="pedagogy-caption">Entender · reconhecer · revisar</span>
+          <span className="pedagogy-caption">{translateVisibleValue("Entender · reconhecer · revisar", language)}</span>
         </div>
         <div className="pedagogy-steps">
           <span className="is-active">
-            01 <b>Visão geral</b>
+            01 <b>{translateVisibleValue("Visão geral", language)}</b>
           </span>
           <span>
-            02 <b>Pontos e milhas</b>
+            02 <b>{translateVisibleValue("Pontos e milhas", language)}</b>
           </span>
           <span>
-            03 <b>Programas de fidelidade</b>
+            03 <b>{translateVisibleValue("Programas de fidelidade", language)}</b>
           </span>
           <span>
-            04 <b>O milheiro</b>
+            04 <b>{translateVisibleValue("O milheiro", language)}</b>
           </span>
           <span>
-            05 <b>Exemplos de programas</b>
+            05 <b>{translateVisibleValue("Exemplos de programas", language)}</b>
           </span>
           <span>
-            06 <b>Cadastro gratuito</b>
+            06 <b>{translateVisibleValue("Cadastro gratuito", language)}</b>
           </span>
           <span>
-            07 <b>Revisão dos materiais</b>
+            07 <b>{translateVisibleValue("Revisão dos materiais", language)}</b>
           </span>
           <span>
-            08 <b>Questões da Aula 01</b>
+            08 <b>{translateVisibleValue(`Questões da Aula ${activeLessonNumber}`, language)}</b>
           </span>
         </div>
       </div>
@@ -9042,22 +9401,19 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <Icon name="arrowLeft" size={15} /> Voltar
         </button>
         <span>
-          <Icon name="check" size={15} /> Progresso salvo automaticamente
+          <Icon name="check" size={15} /> {translateVisibleValue("Progresso salvo automaticamente", language)}
         </span>
         <button
           className="button button-primary"
-          onClick={() => {
-            notify("Aula marcada como concluída");
-            goTo(5);
-          }}
+          onClick={() => router.push(`/aula?module=fundamentos&lesson=lesson-02-como-acumular-milhas`)}
         >
-          Próxima aula <Icon name="arrowRight" size={15} />
+          {translateVisibleValue("Próxima aula", language)} <Icon name="arrowRight" size={15} />
         </button>
       </div>
       <CoverflowDocuments
         items={lesson01Documents}
-        title="Documentos de viagem"
-        description="Materiais da Aula 01 para consultar durante o aprendizado."
+        title={translateVisibleValue("Documentos de viagem", language)}
+        description={translateVisibleValue("Materiais da Aula 01 para consultar durante o aprendizado.", language)}
         translate={(value) => translateVisibleValue(value, language)}
         onConfirm={(item) => {
           const readerPath = item.pdfUrl.replace("/api/material/", "/material/");
@@ -9076,11 +9432,72 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         </div>
       </section>
     </div>
-  );
+    );
+  };
+
+  const renderCatalogLessonContent = () => {
+    const objectives = selectedCatalogLesson
+      ? getCourseLessonObjectives(selectedCatalogLesson.id, language)
+      : [];
+    const progress = getCurrentLessonQuizProgress();
+    const pageCopy = courseLessonPageCopy[language] ?? courseLessonPageCopy["pt-BR"];
+    const lessonCopy = courseLessonUi[language] ?? courseLessonUi["pt-BR"];
+    return (
+    <div className="lesson-materials">
+      <div className="module-overview card-surface">
+        <div className="module-overview-heading">
+          <div>
+            <span className="small-label">{lessonCopy.moduleLabel} {selectedCourseModule?.number ?? activeModule.number} · {lessonCopy.lessonLabel} {activeLessonNumber}</span>
+            <h4>{activeLessonTitle}</h4>
+            <p>{getCourseLessonDescription(selectedCatalogLesson?.id ?? "", language)}</p>
+          </div>
+          <span className="module-completion">
+            <b>{progress.percent}%</b>
+            <small>{progress.answered}/{progress.total} {lessonCopy.questionProgress}</small>
+          </span>
+        </div>
+        <div className="module-objectives" aria-labelledby="course-lesson-objectives-title">
+            <span id="course-lesson-objectives-title" className="small-label">{lessonCopy.objectivesLabel}</span>
+            {objectives.map((objective, index) => (
+              <div key={`${selectedCatalogLesson?.id}-${index}`}>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <p>{objective}</p>
+              </div>
+            ))}
+        </div>
+        <ProgressBar value={progress.percent} />
+      </div>
+      <div className="lesson-actions">
+        <Link className="button button-outline" href="/curso">
+          <Icon name="arrowLeft" size={15} /> {pageCopy.backToMap}
+        </Link>
+        {previousCourseLesson && (
+          <Link className="button button-outline" href={`/aula?module=${encodeURIComponent(previousCourseLesson.moduleId)}&lesson=${encodeURIComponent(previousCourseLesson.id)}`}>
+            <Icon name="arrowLeft" size={15} /> {courseLessonUi[language]?.previousLesson ?? "Aula anterior"}
+          </Link>
+        )}
+        {selectedCatalogLesson?.materialKey && (
+          <Link className="button button-primary" href={`/material/${encodeURIComponent(selectedCatalogLesson.materialKey)}`}>
+            {pageCopy.readStudyMaterial} <Icon name="external" size={15} />
+          </Link>
+        )}
+        {nextCourseLesson && (
+          <Link className="button button-primary" href={`/aula?module=${encodeURIComponent(nextCourseLesson.moduleId)}&lesson=${encodeURIComponent(nextCourseLesson.id)}`}>
+            {courseLessonUi[language]?.nextLesson ?? "Próxima aula"} <Icon name="arrowRight" size={15} />
+          </Link>
+        )}
+      </div>
+      <div className="course-tip" role="status">
+        <Icon name="info" size={15} /> {pageCopy.videoPending}
+      </div>
+      {renderLessonReview()}
+    </div>
+    );
+  };
 
   const renderLessonReview = () => {
     const mode = lessonQuestionMode;
-    const questionUi = lessonQuestionUi[language] ?? {
+    const baseQuestionUi = lessonQuestionUi[language] ?? {
       reviewLabel: "REVISÃO DA AULA 01",
       challengeLabel: "QUESTÕES DESAFIO",
       reviewTab: "Questões de revisão",
@@ -9098,6 +9515,25 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       goToMap: "Ir para o mapa",
       incomplete: "Responda todas as questões antes de confirmar.",
     };
+    const questionUi: Record<string, string> = {
+      ...baseQuestionUi,
+      reviewLabel: baseQuestionUi.reviewLabel.replace(/01/g, activeLessonNumber),
+    };
+    if (lessonQuestionsLoadState !== "ready") {
+      const pageCopy = courseLessonPageCopy[language] ?? courseLessonPageCopy["pt-BR"];
+      return (
+        <section className="quiz-card card-surface lesson-review" style={{ marginTop: 20 }}>
+          <div className="quiz-content" role="status" aria-live="polite">
+            <p>{lessonQuestionsLoadState === "loading" ? pageCopy.loadingQuestions : pageCopy.questionsUnavailable}</p>
+            {lessonQuestionsLoadState === "unavailable" && (
+              <button className="button button-outline" onClick={() => setLessonQuestionsReload((value) => value + 1)}>
+                {courseMaterialReaderCopy[language].readingRetry}
+              </button>
+            )}
+          </div>
+        </section>
+      );
+    }
     const questions =
       mode === "review" ? lessonQuestions.review : lessonQuestions.challenge;
     const xpPerCorrect = mode === "review" ? 5 : 10;
@@ -9107,6 +9543,10 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     }));
     const answeredCount = attempts.filter(({ attempt }) => attempt).length;
     const finishLesson = () => {
+      if (lessonSummary?.mode === mode) {
+        goTo(5);
+        return;
+      }
       if (answeredCount !== questions.length) {
         notify(`${questionUi.incomplete}`);
         return;
@@ -9125,7 +9565,6 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         wrong: questions.length - correct,
         xp,
       });
-      window.setTimeout(() => goTo(5), 2800);
     };
     return (
       <section
@@ -9179,7 +9618,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                 localizeCurrencyText(option, language),
               ),
               explanation: localizeCurrencyText(
-                question.explanation,
+                question.explanation ?? "",
                 language,
               ),
             };
@@ -9261,7 +9700,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           )}
           <div className="quiz-actions">
             <span className="tool-note">
-              {answeredCount} / {questions.length} respondidas · {xpPerCorrect}{" "}
+              {answeredCount} / {questions.length} {questionUi.answers} · {xpPerCorrect}{" "}
               {questionUi.perCorrect}
             </span>
             <button className="button button-primary" onClick={finishLesson}>
@@ -9277,30 +9716,45 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const renderLesson = () => (
     <div className="lesson-layout">
       <div className="lesson-main">
+        {(() => {
+          const pageCopy = courseLessonPageCopy[language] ?? courseLessonPageCopy["pt-BR"];
+          const lessonCopy = courseLessonUi[language] ?? courseLessonUi["pt-BR"];
+          return (
         <div className="lesson-breadcrumb">
-          <button onClick={() => goTo(5)}>Curso</button>
+          <button onClick={() => goTo(5)}>{pageCopy.breadcrumbCourse}</button>
           <Icon name="arrowRight" size={13} />
-          <span>Módulo 01</span>
+          <span>{lessonCopy.moduleLabel} {selectedCourseModule?.number ?? activeModuleNumber} · {selectedCourseModule ? getCourseModuleTitle(selectedCourseModule.id, language) : getCourseModuleTitle("fundamentos", language)}</span>
           <Icon name="arrowRight" size={13} />
-          <span>Aula 01</span>
+          <span>{lessonCopy.lessonLabel} {activeLessonNumber}</span>
         </div>
+          );
+        })()}
         <div className="video-player">
+          <Image
+            src={selectedCatalogLesson?.poster ?? "/lesson-placeholder.png"}
+            alt=""
+            fill
+            sizes="(max-width: 720px) 100vw, 760px"
+            className="lesson-video-placeholder"
+            priority={activeModuleNumber === "01"}
+            aria-hidden="true"
+          />
           <div className="video-grid-lines" />
           <div className="video-center">
             <span className="video-logo">
               <Icon name="plane" size={23} />
             </span>
-            <span className="video-module">{translateVisibleValue("MÓDULO 01 · AULA 01", language)}</span>
-            <h3>Fundamentos das milhas</h3>
+            <span className="video-module">{courseLessonUi[language]?.moduleLabel ?? "Módulo"} {selectedCourseModule?.number ?? activeModuleNumber} · {courseLessonUi[language]?.lessonLabel ?? "Aula"} {activeLessonNumber}</span>
+            <h3>{activeLessonTitle}</h3>
             <button
               className="video-play"
-              aria-label="Reproduzir aula"
+              aria-label={courseLessonPageCopy[language]?.videoPlay ?? courseLessonPageCopy["pt-BR"].videoPlay}
               onClick={() => notify(siteNotice[language].video)}
             >
               <Icon name="play" size={21} />
             </button>
             <span className="video-time">
-              03:42 <i /> 15:08
+              {!selectedCatalogLesson ? "03:42" : "--:--"} <i /> {!selectedCatalogLesson ? "15:08" : "--:--"}
             </span>
           </div>
           <div className="video-controls">
@@ -9315,88 +9769,75 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         </div>
         <div className="lesson-content">
           <div>
-            <span className="module-tag">{translateVisibleValue("MÓDULO 01", language)}</span>
-            <h3>Entenda como as milhas funcionam</h3>
+            <span className="module-tag">{courseLessonUi[language]?.moduleLabel ?? "Módulo"} {selectedCourseModule?.number ?? activeModuleNumber}</span>
+            <h3 ref={lessonHeadingRef} tabIndex={-1}>{!selectedCatalogLesson ? translateVisibleValue("Entenda como as milhas funcionam", language) : activeLessonTitle}</h3>
             <p>
-              Comece pela base: pontos, programas de fidelidade e como
-              transformar gastos do dia a dia em possibilidades de viagem.
+              {!selectedCatalogLesson
+                ? translateVisibleValue("Comece pela base: pontos, programas de fidelidade e como transformar gastos do dia a dia em possibilidades de viagem.", language)
+                : getCourseLessonDescription(selectedCatalogLesson.id, language)
+              }
             </p>
           </div>
           <span className="lesson-note">
-            <Icon name="target" size={15} /> Conclusão liberada após a revisão
+            <Icon name="target" size={15} /> {courseLessonPageCopy[language]?.completionAfterReview ?? courseLessonPageCopy["pt-BR"].completionAfterReview}
           </span>
         </div>
-        {renderLessonMaterials()}
-        {renderLessonReview()}
+        {!selectedCatalogLesson ? (
+          <>
+            {renderLessonMaterials()}
+            {renderLessonReview()}
+          </>
+        ) : renderCatalogLessonContent()}
       </div>
       <aside className="lesson-sidebar card-surface">
         <div className="sidebar-title">
-          <span>CONTEÚDO DA AULA</span>
-          <b>1 / 5</b>
+          <span>{courseLessonPageCopy[language]?.lessonContent ?? courseLessonPageCopy["pt-BR"].lessonContent}</span>
+          <b>{currentLessonPosition} / {activeModuleLessons.length}</b>
         </div>
-        <ProgressBar value={20} />
+        <ProgressBar value={selectedCatalogLesson ? getCurrentLessonQuizProgress().percent : 0} />
         <div className="lesson-list">
-          <button className="lesson-list-item current">
-            <span>
-              <Icon name="play" size={12} />
-            </span>
-            <div>
-              <b>Fundamentos das milhas</b>
-              <small>Em andamento • 15:08</small>
-            </div>
-          </button>
-          <button className="lesson-list-item">
-            <span>2</span>
-            <div>
-              <b>O que são programas?</b>
-              <small>Próxima aula • 04:20</small>
-            </div>
-          </button>
-          <button className="lesson-list-item">
-            <span>3</span>
-            <div>
-              <b>Cartões que pontuam</b>
-              <small>Próxima aula • 08:45</small>
-            </div>
-          </button>
-          <button className="lesson-list-item">
-            <span>4</span>
-            <div>
-              <b>Como acumular</b>
-              <small>Próxima aula • 12:30</small>
-            </div>
-          </button>
-          <button className="lesson-list-item">
-            <span>5</span>
-            <div>
-              <b>Resumo do módulo</b>
-              <small>Quiz • 05 questões</small>
-            </div>
-          </button>
+          {activeModuleLessons.length
+            ? activeModuleLessons.map((lesson) => (
+                <Link
+                  className={`lesson-list-item ${lesson.id === currentCourseLessonId ? "current" : ""}`}
+                  href={`/aula?module=${encodeURIComponent(lesson.moduleId)}&lesson=${encodeURIComponent(lesson.id)}`}
+                  key={lesson.id}
+                  aria-current={lesson.id === currentCourseLessonId ? "page" : undefined}
+                >
+                  <span>{lesson.id === currentCourseLessonId ? <Icon name="play" size={12} /> : String(lesson.number).padStart(2, "0")}</span>
+                  <div><b>{getCourseLessonTitle(lesson.id, lesson.title, language)}</b><small>{lesson.status === "published" ? courseLessonUi[language]?.available : courseLessonUi[language]?.preparing}</small></div>
+                </Link>
+              ))
+            : activeModule.lessons.map(([title, meta], index) => (
+                <button className={`lesson-list-item ${index === 0 ? "current" : ""}`} key={title} disabled={index > 0}>
+                  <span>{index === 0 ? <Icon name="play" size={12} /> : index + 1}</span>
+                  <div><b>{title}</b><small>{meta}</small></div>
+                </button>
+              ))}
         </div>
         <div className="lesson-outline">
-          <span className="small-label">TEMAS E MATERIAIS</span>
+          <span className="small-label">{courseLessonPageCopy[language]?.lessonTopics ?? courseLessonPageCopy["pt-BR"].lessonTopics}</span>
           <div>
-            <b>Fundamentos das milhas</b>
-            <small>O que você vai aprender</small>
+            <b>{activeLessonTitle}</b>
+            <small>{courseLessonPageCopy[language]?.whatYouWillLearn ?? courseLessonPageCopy["pt-BR"].whatYouWillLearn}</small>
           </div>
           <div>
-            <b>Como os pontos funcionam</b>
-            <small>Entenda · Exemplo · Como fazer</small>
+            <b>{courseLessonPageCopy[language]?.howPointsWork ?? courseLessonPageCopy["pt-BR"].howPointsWork}</b>
+            <small>{courseLessonPageCopy[language]?.understandExampleHowTo ?? courseLessonPageCopy["pt-BR"].understandExampleHowTo}</small>
           </div>
           <div>
-            <b>Teste seu conhecimento</b>
-            <small>Exercício e quiz do módulo</small>
+            <b>{courseLessonPageCopy[language]?.testYourKnowledge ?? courseLessonPageCopy["pt-BR"].testYourKnowledge}</b>
+            <small>{courseLessonPageCopy[language]?.moduleQuiz ?? courseLessonPageCopy["pt-BR"].moduleQuiz}</small>
           </div>
           <div>
-            <b>Desafio aplicado</b>
-            <small>Material complementar · Arquivos a definir</small>
+            <b>{courseLessonPageCopy[language]?.appliedChallenge ?? courseLessonPageCopy["pt-BR"].appliedChallenge}</b>
+            <small>{courseLessonPageCopy[language]?.supplementaryMaterial ?? courseLessonPageCopy["pt-BR"].supplementaryMaterial}</small>
           </div>
         </div>
         <div className="lesson-note">
           <Icon name="info" size={15} />
           <span>
-            Você pode voltar aqui quando quiser. Seu progresso fica salvo.
+            {courseLessonPageCopy[language]?.progressSaved ?? courseLessonPageCopy["pt-BR"].progressSaved}
           </span>
         </div>
       </aside>
@@ -9710,6 +10151,8 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     const reviewComplete = reviewAnswered === lessonQuestions.review.length;
     const challengeComplete =
       challengeAnswered === lessonQuestions.challenge.length;
+    const totalLessonQuestions =
+      lessonQuestions.review.length + lessonQuestions.challenge.length;
     const courseMapItems = [
       {
         title: missionCopy.courseLessonTitle,
@@ -9720,7 +10163,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             : reviewAnswered || challengeAnswered
               ? "in-progress"
               : "next",
-        progress: `${reviewAnswered + challengeAnswered} / 20 ${missionCopy.questions}`,
+        progress: `${reviewAnswered + challengeAnswered} / ${totalLessonQuestions} ${missionCopy.questions}`,
         icon: "book" as IconName,
       },
     ];
@@ -9742,8 +10185,6 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                 startedMissionKeys.includes(mission.key),
             )
           : missions.filter((mission) => isMissionComplete(mission.key));
-    const totalLessonQuestions =
-      lessonQuestions.review.length + lessonQuestions.challenge.length;
     const answeredLessonQuestions = reviewAnswered + challengeAnswered;
     return (
       <div className="missions-layout">

@@ -3,10 +3,41 @@
 import Link from "next/link";
 import { canPersistPreferences } from "@/components/cookie-preferences";
 import { localizedSiteDescription, localizedSiteTitle } from "@/lib/site-routes";
+import { allCourseLessons, courseLessonUi, courseLessons, courseMaterialReaderCopy, courseModules, foundationLesson01, getCourseLessonDescription, getCourseLessonTitle, getCourseModuleTitle } from "@/lib/course-lessons";
+import { getCourseLessonObjectives } from "@/lib/course-lesson-objectives";
 import { useEffect, useState } from "react";
+import type { CourseLessonReadingBlock, CourseLessonReadingPage } from "@/lib/server/course-lesson-reading-types";
 
 type Lang = "pt-BR" | "en" | "pt-PT" | "es" | "ja" | "zh";
-type DocumentKey = "o-que-sao-milhas" | "programas-de-fidelidade";
+type DocumentKey = "o-que-sao-milhas" | "programas-de-fidelidade" | NonNullable<(typeof courseLessons)[number]["materialKey"]>;
+
+function renderReadingBlock(block: CourseLessonReadingBlock, key: string) {
+  if (block.type === "paragraph") return <p key={key}>{block.text}</p>;
+  if (block.type === "list") {
+    return (
+      <section className="study-reader-reading-list" key={key}>
+        {block.title && <h3>{block.title}</h3>}
+        <ul>{block.items.map((item, index) => <li key={`${key}-${index}`}>{item}</li>)}</ul>
+      </section>
+    );
+  }
+
+  return (
+    <div className="study-reader-table-scroll" key={key} role="region" tabIndex={0} aria-label={block.caption ?? "Table"}>
+      <table>
+        {block.caption && <caption>{block.caption}</caption>}
+        <thead><tr>{block.headers.map((header, index) => <th scope="col" key={`${key}-head-${index}`}>{header}</th>)}</tr></thead>
+        <tbody>{block.rows.map((row, rowIndex) => (
+          <tr key={`${key}-row-${rowIndex}`}>
+            {row.map((cell, cellIndex) => cellIndex === 0
+              ? <th scope="row" key={`${key}-${rowIndex}-${cellIndex}`}>{cell}</th>
+              : <td key={`${key}-${rowIndex}-${cellIndex}`}>{cell}</td>)}
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
 
 const languages: { code: Lang; label: string }[] = [
   { code: "pt-BR", label: "Português (Brasil)" },
@@ -16,6 +47,15 @@ const languages: { code: Lang; label: string }[] = [
   { code: "ja", label: "日本語" },
   { code: "zh", label: "中文" },
 ];
+
+const translatedPdfLabels: Record<Lang, string> = {
+  "pt-BR": "Abrir PDF traduzido",
+  en: "Open translated PDF",
+  "pt-PT": "Abrir PDF traduzido",
+  es: "Abrir PDF traducido",
+  ja: "翻訳版PDFを開く",
+  zh: "打开翻译版PDF",
+};
 
 const money: Record<Lang, (value: number) => string> = {
   "pt-BR": (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value),
@@ -72,8 +112,15 @@ function persistLanguage(next: Lang) {
 
 export default function StudyDocumentReader({ documentKey }: { documentKey: DocumentKey }) {
   const [language, setLanguage] = useState<Lang>("pt-BR");
+  const [languageReady, setLanguageReady] = useState(false);
+  const [readingPages, setReadingPages] = useState<readonly CourseLessonReadingPage[]>([]);
+  const [readingStatus, setReadingStatus] = useState<"idle" | "loading" | "loaded" | "error" | "unauthorized" | "forbidden">("idle");
+  const [readingRetry, setReadingRetry] = useState(0);
   useEffect(() => {
-    const syncLanguage = () => setLanguage(readStoredLanguage());
+    const syncLanguage = () => {
+      setLanguage(readStoredLanguage());
+      setLanguageReady(true);
+    };
     syncLanguage();
     window.addEventListener("storage", syncLanguage);
     window.addEventListener("domine-language-change", syncLanguage);
@@ -83,17 +130,130 @@ export default function StudyDocumentReader({ documentKey }: { documentKey: Docu
     };
   }, []);
   const t = copy[language];
+  const lessonUi = courseLessonUi[language] ?? courseLessonUi["pt-BR"];
   const isMiles = documentKey === "o-que-sao-milhas";
-  const originalPdf = `/api/material/${documentKey}`;
-  const title = isMiles ? t.miles : t.programs;
+  const isPrograms = documentKey === "programas-de-fidelidade";
+  const catalogLesson = courseLessons.find((lesson) => lesson.materialKey === documentKey);
+  const catalogLessonId = catalogLesson?.id;
   useEffect(() => {
+    if (!catalogLessonId || !languageReady) return;
+    const controller = new AbortController();
+    setReadingStatus("loading");
+    setReadingPages([]);
+    void fetch(`/api/course-lessons/${encodeURIComponent(catalogLessonId)}/reading?language=${encodeURIComponent(language)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (response.status === 401) throw new Error("reading_unauthorized");
+        if (response.status === 403) throw new Error("reading_forbidden");
+        if (!response.ok) throw new Error("reading_unavailable");
+        return response.json() as Promise<{ pages?: CourseLessonReadingPage[] }>;
+      })
+      .then((result) => {
+        if (!Array.isArray(result.pages) || result.pages.length === 0) throw new Error("reading_unavailable");
+        setReadingPages(result.pages);
+        setReadingStatus("loaded");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        if (error instanceof Error && error.message === "reading_unauthorized") {
+          setReadingStatus("unauthorized");
+        } else if (error instanceof Error && error.message === "reading_forbidden") {
+          setReadingStatus("forbidden");
+        } else {
+          setReadingStatus("error");
+        }
+      });
+    return () => controller.abort();
+  }, [catalogLessonId, language, languageReady, readingRetry]);
+  const currentCourseLessonId = catalogLesson?.id ?? foundationLesson01.id;
+  const currentCourseLessonIndex = allCourseLessons.findIndex((lesson) => lesson.id === currentCourseLessonId);
+  const nextCourseLesson = currentCourseLessonIndex >= 0 ? allCourseLessons[currentCourseLessonIndex + 1] : undefined;
+  const pdfSequence = ["o-que-sao-milhas", "programas-de-fidelidade", ...courseLessons.map((lesson) => lesson.materialKey)].filter((key): key is string => Boolean(key));
+  const currentPdfIndex = pdfSequence.indexOf(documentKey);
+  const previousPdf = currentPdfIndex > 0 ? pdfSequence[currentPdfIndex - 1] : undefined;
+  const nextPdf = currentPdfIndex >= 0 ? pdfSequence[currentPdfIndex + 1] : undefined;
+  const originalPdf = `/api/material/${documentKey}`;
+  const translatedPdf = catalogLesson && language !== "pt-BR"
+    ? `${originalPdf}?language=${encodeURIComponent(language)}`
+    : undefined;
+  const title = isMiles ? t.miles : isPrograms ? t.programs : catalogLesson ? getCourseLessonTitle(catalogLesson.id, catalogLesson.title, language) : documentKey;
+  const materialLabel = catalogLesson
+    ? `${lessonUi.materialLabel} ${String(catalogLesson.number).padStart(2, "0")}`
+    : t.material;
+  useEffect(() => {
+    if (!languageReady) return;
     document.documentElement.lang = language === "zh" ? "zh-CN" : language;
     document.title = `${title} | ${localizedSiteTitle(language)}`;
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", localizedSiteDescription(language));
-  }, [language, title]);
+  }, [language, languageReady, title]);
   const priceRows = [["GOL", 13, 15], ["Azul", 14, 18], ["LATAM", 22, 25], ["Iberia, British e Qatar", 0, 55], ["TAP", 0, 35]];
 
-  return <main className="study-reader"><header className="study-reader-header"><Link href="/aula" className="study-reader-back">← {t.back}</Link><label>{t.reader}<select value={language} onChange={(event) => { const next = event.target.value as Lang; setLanguage(next); persistLanguage(next); }} aria-label={t.reader}>{languages.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label></header><article className="study-reader-paper"><span>{t.material}</span><h1>{title}</h1>{isMiles ? <><h2>{t.welcome}</h2><p>{t.intro}</p><section><h2>{t.miles}</h2><p>{t.milesBody}</p></section><section><h2>{t.points}</h2><p>{t.pointsBody}</p></section><section><h2>{t.thousand}</h2><p>{t.thousandBody}</p></section><section><h2>{t.prices}</h2><div className="study-price-grid">{priceRows.map(([name, min, max]) => <div key={String(name)}><b>{name}</b><span>{min ? `${money[language](Number(min))} – ` : ""}{money[language](Number(max))}</span></div>)}</div></section></> : <><p>{t.programsBody}</p><section><h2>{t.companies}</h2><div className="study-programs"><b>Smiles — GOL</b><b>TudoAzul — Azul</b><b>LATAM Pass — LATAM</b><b>Iberia Plus — Iberia</b><b>Qatar Airways — Qatar</b></div></section><section><h2>{t.register}</h2><p>{t.registerBody}</p></section></>}<footer><p>{t.source}</p><a href={originalPdf} target="_blank" rel="noreferrer">{t.original} ↗</a></footer></article></main>;
+  if (!languageReady) {
+    return <main className="study-reader study-reader-loading" aria-busy="true"><div className="study-reader-loading-panel" aria-hidden="true" /></main>;
+  }
+
+  return (
+    <main className="study-reader">
+      <header className="study-reader-header">
+        <Link href={catalogLesson ? `/aula?module=${encodeURIComponent(catalogLesson.moduleId)}&lesson=${encodeURIComponent(catalogLesson.id)}` : "/aula"} className="study-reader-back">← {t.back}</Link>
+        <label>{t.reader}<select value={language} onChange={(event) => { const next = event.target.value as Lang; setLanguage(next); persistLanguage(next); }} aria-label={t.reader}>{languages.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
+      </header>
+      <article className="study-reader-paper">
+        {catalogLesson ? <>
+          <header className="study-reader-cover">
+            <span>{lessonUi.moduleLabel} {courseModules.find((module) => module.id === catalogLesson.moduleId)?.number} · {getCourseModuleTitle(catalogLesson.moduleId, language)} · {lessonUi.lessonLabel} {String(catalogLesson.number).padStart(2, "0")}</span>
+            <h1>{title}</h1>
+            <p>{getCourseLessonDescription(catalogLesson.id, language)}</p>
+          </header>
+          <section className="study-reader-objectives" aria-labelledby="study-reader-objectives-title">
+            <h2 id="study-reader-objectives-title">{lessonUi.objectivesLabel}</h2>
+            <ol>{getCourseLessonObjectives(catalogLesson.id, language).map((objective) => <li key={objective}>{objective}</li>)}</ol>
+          </section>
+          <section className="study-reader-translated-content" aria-labelledby="study-reader-translated-title">
+            <h2 id="study-reader-translated-title">{courseMaterialReaderCopy[language].readingTitle}</h2>
+            <aside className="study-reader-caution">{courseMaterialReaderCopy[language].verifyCurrentTerms}</aside>
+            {readingStatus === "loading" && <p role="status">{courseMaterialReaderCopy[language].readingLoading}</p>}
+            {(readingStatus === "error" || readingStatus === "unauthorized" || readingStatus === "forbidden") && <div role="alert">
+              <p>{readingStatus === "unauthorized" ? courseMaterialReaderCopy[language].readingSessionExpired : readingStatus === "forbidden" ? courseMaterialReaderCopy[language].readingAccessRequired : courseMaterialReaderCopy[language].readingError}</p>
+              {readingStatus === "unauthorized" && <Link href={`/cadastro?next=${encodeURIComponent(`/material/${documentKey}`)}`}>{courseMaterialReaderCopy[language].readingSignIn}</Link>}
+              {readingStatus === "forbidden" && <Link href="/boas-vindas?status=pending">{courseMaterialReaderCopy[language].readingAccessLink}</Link>}
+              <button type="button" onClick={() => setReadingRetry((attempt) => attempt + 1)}>{courseMaterialReaderCopy[language].readingRetry}</button>
+            </div>}
+            {readingStatus === "loaded" && readingPages.map((page) => (
+              <section className="study-reader-translated-page" key={page.sourcePage}>
+                <span className="study-reader-source-page">{courseMaterialReaderCopy[language].readingPage} {page.sourcePage}</span>
+                <h3>{page.title}</h3>
+                {page.blocks.map((block, index) => renderReadingBlock(block, `${page.sourcePage}-${index}`))}
+              </section>
+            ))}
+          </section>
+        </> : <><span>{materialLabel}</span><h1>{title}</h1></>}
+        {isMiles ? <>
+          <h2>{t.welcome}</h2><p>{t.intro}</p>
+          <section><h2>{t.miles}</h2><p>{t.milesBody}</p></section>
+          <section><h2>{t.points}</h2><p>{t.pointsBody}</p></section>
+          <section><h2>{t.thousand}</h2><p>{t.thousandBody}</p></section>
+          <section><h2>{t.prices}</h2><div className="study-price-grid">{priceRows.map(([name, min, max]) => <div key={String(name)}><b>{name}</b><span>{min ? `${money[language](Number(min))} – ` : ""}{money[language](Number(max))}</span></div>)}</div></section>
+        </> : isPrograms ? <>
+          <p>{t.programsBody}</p>
+          <section><h2>{t.companies}</h2><div className="study-programs"><b>Smiles — GOL</b><b>TudoAzul — Azul</b><b>LATAM Pass — LATAM</b><b>Iberia Plus — Iberia</b><b>Qatar Airways — Qatar</b></div></section>
+          <section><h2>{t.register}</h2><p>{t.registerBody}</p></section>
+        </> : null}
+        <footer>
+          <p>{catalogLesson ? courseMaterialReaderCopy[language].originalNote : t.source}</p>
+          <a href={originalPdf} target="_blank" rel="noreferrer">{t.original} ↗</a>
+          {translatedPdf && <a href={translatedPdf} target="_blank" rel="noreferrer">{translatedPdfLabels[language]} ↗</a>}
+          <nav className="study-reader-footer-nav" aria-label={t.reader}>
+            {previousPdf && <Link href={`/material/${encodeURIComponent(previousPdf)}`}>{lessonUi.previousPdf}</Link>}
+            {nextPdf && <Link href={`/material/${encodeURIComponent(nextPdf)}`}>{lessonUi.nextPdf}</Link>}
+            {nextCourseLesson && <Link href={`/aula?module=${encodeURIComponent(nextCourseLesson.moduleId)}&lesson=${encodeURIComponent(nextCourseLesson.id)}`}>{lessonUi.nextLesson}: {getCourseLessonTitle(nextCourseLesson.id, nextCourseLesson.title, language)}</Link>}
+          </nav>
+        </footer>
+      </article>
+    </main>
+  );
 }

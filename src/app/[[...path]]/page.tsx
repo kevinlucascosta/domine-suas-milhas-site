@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import LearningSite from "@/components/learning-site";
 import { publicSiteRoutes, siteRoutes } from "@/lib/site-routes";
@@ -21,5 +22,9 @@ export default async function Page({ params }: Props) {
   const route = publicSiteRoutes.find((route) => route.path === `/${path.join("/")}`);
   if (!route) notFound();
   const pageIndex = siteRoutes.findIndex((candidate) => candidate.path === route.path);
-  return <LearningSite pageIndex={pageIndex} />;
+  return (
+    <Suspense fallback={<main className="app-shell" aria-busy="true" />}>
+      <LearningSite pageIndex={pageIndex} />
+    </Suspense>
+  );
 }

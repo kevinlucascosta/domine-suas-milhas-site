@@ -1,10 +1,15 @@
 import { notFound, redirect } from "next/navigation";
 import StudyDocumentReader from "@/components/study-document-reader";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { courseLessons } from "@/lib/course-lessons";
 
 export const dynamic = "force-dynamic";
 
-const documents = ["o-que-sao-milhas", "programas-de-fidelidade"] as const;
+const documents = [
+  "o-que-sao-milhas",
+  "programas-de-fidelidade",
+  ...courseLessons.map((lesson) => lesson.materialKey),
+].filter((document): document is string => Boolean(document));
 
 export function generateStaticParams() {
   return documents.map((document) => ({ document }));
@@ -16,7 +21,7 @@ export default async function MaterialPage({
   params: Promise<{ document: string }>;
 }) {
   const { document } = await params;
-  if (!documents.includes(document as (typeof documents)[number])) notFound();
+  if (!documents.includes(document)) notFound();
 
   const supabase = await createServerSupabaseClient();
   const { data: claims, error: claimsError } = await supabase.auth.getClaims();
@@ -38,5 +43,5 @@ export default async function MaterialPage({
     redirect("/boas-vindas?status=pending");
   }
 
-  return <StudyDocumentReader documentKey={document as (typeof documents)[number]} />;
+  return <StudyDocumentReader documentKey={document as Parameters<typeof StudyDocumentReader>[0]["documentKey"]} />;
 }
