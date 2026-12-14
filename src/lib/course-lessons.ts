@@ -14,11 +14,32 @@ export type CourseLesson = {
     | "beneficios-viagem";
   number: number;
   title: string;
+  icon: CourseIconName;
   sourceFile?: string;
   materialKey?: string;
   poster?: string;
   status: "published" | "preparing";
 };
+
+export type CourseIconName =
+  | "book"
+  | "spark"
+  | "creditCard"
+  | "users"
+  | "shoppingBag"
+  | "wallet"
+  | "coins"
+  | "fuel"
+  | "car"
+  | "gift"
+  | "repeat"
+  | "compass"
+  | "globe"
+  | "plane"
+  | "armchair"
+  | "hotel"
+  | "table"
+  | "suitcase";
 
 // Counts are shared with the client-side course map; question answers and XP
 // are still validated and persisted by the server-side question endpoint.
@@ -49,19 +70,19 @@ export type CourseModuleDefinition = {
   id: CourseLesson["moduleId"];
   number: string;
   title: string;
-  icon: "book" | "spark" | "creditCard";
+  icon: CourseIconName;
 };
 
 export const courseModules: readonly CourseModuleDefinition[] = [
   { id: "fundamentos", number: "01", title: "Fundamentos das milhas", icon: "book" },
-  { id: "programas", number: "02", title: "Programas de fidelidade", icon: "spark" },
+  { id: "programas", number: "02", title: "Programas de fidelidade", icon: "users" },
   { id: "cartoes", number: "03", title: "Cartões que pontuam", icon: "creditCard" },
-  { id: "compras", number: "04", title: "Compras que geram pontos", icon: "spark" },
-  { id: "cotidiano", number: "05", title: "Pontos no dia a dia", icon: "spark" },
-  { id: "compra-pontos", number: "06", title: "Compra de pontos e milhas", icon: "creditCard" },
-  { id: "emissao", number: "07", title: "Emissão de passagens", icon: "book" },
-  { id: "hospedagem", number: "08", title: "Hospedagem com milhas", icon: "spark" },
-  { id: "beneficios-viagem", number: "09", title: "Benefícios em viagem", icon: "creditCard" },
+  { id: "compras", number: "04", title: "Compras que geram pontos", icon: "shoppingBag" },
+  { id: "cotidiano", number: "05", title: "Pontos no dia a dia", icon: "wallet" },
+  { id: "compra-pontos", number: "06", title: "Compra de pontos e milhas", icon: "coins" },
+  { id: "emissao", number: "07", title: "Emissão de passagens", icon: "plane" },
+  { id: "hospedagem", number: "08", title: "Hospedagem com milhas", icon: "hotel" },
+  { id: "beneficios-viagem", number: "09", title: "Benefícios em viagem", icon: "suitcase" },
 ];
 
 // Aula 01 stays in its original implementation; this metadata only lets the
@@ -71,6 +92,7 @@ export const foundationLesson01 = {
   moduleId: "fundamentos",
   number: 1,
   title: "Fundamentos das milhas",
+  icon: "book" as const,
   status: "published" as const,
 };
 
@@ -204,21 +226,21 @@ export const courseMaterialReaderCopy: Record<LessonLanguage, {
 // Aula 01 is intentionally not included here. Its PDFs, questions and XP
 // flow remain isolated in lesson-01-content.ts and must not be duplicated.
 export const courseLessons: readonly CourseLesson[] = [
-  { id: "lesson-02-como-acumular-milhas", moduleId: "fundamentos", number: 2, title: "Como acumular milhas", sourceFile: "COMO ACUMULAR MILHAS.pdf", materialKey: "como-acumular-milhas", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-03-cartoes-de-credito", moduleId: "cartoes", number: 3, title: "Cartões de crédito: escolha e uso estratégico", sourceFile: "CARTÕES DE CRÉDITO.pdf", materialKey: "cartoes-de-credito", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-04-pontos-ao-abastecer", moduleId: "cotidiano", number: 4, title: "Abastecendo o carro", sourceFile: "ABASTECENDO O CARRO.pdf", materialKey: "abastecendo-o-carro", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-05-milhas-com-uber", moduleId: "cotidiano", number: 5, title: "Uber", sourceFile: "UBER.pdf", materialKey: "uber", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-06-sites-parceiros", moduleId: "compras", number: 6, title: "Sites parceiros", sourceFile: "SITES PARCEIROS.pdf", materialKey: "sites-parceiros", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-07-pontos-extras", moduleId: "compras", number: 7, title: "Ganhar pontos extra", sourceFile: "GANHAR PONTOS EXTRA.pdf", materialKey: "ganhar-pontos-extra", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-08-clubes-de-pontos", moduleId: "programas", number: 8, title: "Clubes", sourceFile: "CLUBES.pdf", materialKey: "clubes", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-09-compra-de-pontos", moduleId: "compra-pontos", number: 9, title: "Compra de pontos", sourceFile: "COMPRA DE PONTOS.pdf", materialKey: "compra-de-pontos", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-10-transferencia-de-pontos", moduleId: "programas", number: 10, title: "Transferência de pontos", sourceFile: "TRANSFERÊNCIA DE PONTOS.pdf", materialKey: "transferencia-de-pontos", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-11-comprar-milhas", moduleId: "compra-pontos", number: 11, title: "Como emitir passagens com milhas", sourceFile: "COMPRAR MILHAS.pdf", materialKey: "comprar-milhas", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-12-estrategias-com-milhas-e-programas", moduleId: "programas", number: 12, title: "Estratégias com milhas e programas", sourceFile: "MILHAS E PROGRAMAS.pdf", materialKey: "estrategias-com-milhas-e-programas", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-13-contas-globais", moduleId: "beneficios-viagem", number: 13, title: "Contas globais", sourceFile: "CONTAS GLOBAIS.pdf", materialKey: "contas-globais", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-14-salas-vip", moduleId: "beneficios-viagem", number: 14, title: "Sala VIP", sourceFile: "SALA VIP.pdf", materialKey: "sala-vip", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-15-hospedagem-com-milhas", moduleId: "hospedagem", number: 15, title: "Hospedagem com milhas", sourceFile: "HOSPEDAGEM COM MILHAS.pdf", materialKey: "hospedagem-com-milhas", poster: "/lesson-placeholder.png", status: "published" },
-  { id: "lesson-16-tabela-fixa-e-busca-de-voos", moduleId: "emissao", number: 16, title: "Tabela fixa", sourceFile: "TABELA FIXA.pdf", materialKey: "tabela-fixa", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-02-como-acumular-milhas", moduleId: "fundamentos", number: 2, title: "Como acumular milhas", icon: "wallet", sourceFile: "COMO ACUMULAR MILHAS.pdf", materialKey: "como-acumular-milhas", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-03-cartoes-de-credito", moduleId: "cartoes", number: 3, title: "Cartões de crédito: escolha e uso estratégico", icon: "creditCard", sourceFile: "CARTÕES DE CRÉDITO.pdf", materialKey: "cartoes-de-credito", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-04-pontos-ao-abastecer", moduleId: "cotidiano", number: 4, title: "Abastecendo o carro", icon: "fuel", sourceFile: "ABASTECENDO O CARRO.pdf", materialKey: "abastecendo-o-carro", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-05-milhas-com-uber", moduleId: "cotidiano", number: 5, title: "Uber", icon: "car", sourceFile: "UBER.pdf", materialKey: "uber", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-06-sites-parceiros", moduleId: "compras", number: 6, title: "Sites parceiros", icon: "shoppingBag", sourceFile: "SITES PARCEIROS.pdf", materialKey: "sites-parceiros", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-07-pontos-extras", moduleId: "compras", number: 7, title: "Ganhar pontos extra", icon: "gift", sourceFile: "GANHAR PONTOS EXTRA.pdf", materialKey: "ganhar-pontos-extra", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-08-clubes-de-pontos", moduleId: "programas", number: 8, title: "Clubes", icon: "users", sourceFile: "CLUBES.pdf", materialKey: "clubes", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-09-compra-de-pontos", moduleId: "compra-pontos", number: 9, title: "Compra de pontos", icon: "coins", sourceFile: "COMPRA DE PONTOS.pdf", materialKey: "compra-de-pontos", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-10-transferencia-de-pontos", moduleId: "programas", number: 10, title: "Transferência de pontos", icon: "repeat", sourceFile: "TRANSFERÊNCIA DE PONTOS.pdf", materialKey: "transferencia-de-pontos", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-11-comprar-milhas", moduleId: "compra-pontos", number: 11, title: "Como emitir passagens com milhas", icon: "plane", sourceFile: "COMPRAR MILHAS.pdf", materialKey: "comprar-milhas", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-12-estrategias-com-milhas-e-programas", moduleId: "programas", number: 12, title: "Estratégias com milhas e programas", icon: "compass", sourceFile: "MILHAS E PROGRAMAS.pdf", materialKey: "estrategias-com-milhas-e-programas", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-13-contas-globais", moduleId: "beneficios-viagem", number: 13, title: "Contas globais", icon: "globe", sourceFile: "CONTAS GLOBAIS.pdf", materialKey: "contas-globais", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-14-salas-vip", moduleId: "beneficios-viagem", number: 14, title: "Sala VIP", icon: "armchair", sourceFile: "SALA VIP.pdf", materialKey: "sala-vip", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-15-hospedagem-com-milhas", moduleId: "hospedagem", number: 15, title: "Hospedagem com milhas", icon: "hotel", sourceFile: "HOSPEDAGEM COM MILHAS.pdf", materialKey: "hospedagem-com-milhas", poster: "/lesson-placeholder.png", status: "published" },
+  { id: "lesson-16-tabela-fixa-e-busca-de-voos", moduleId: "emissao", number: 16, title: "Tabela fixa", icon: "table", sourceFile: "TABELA FIXA.pdf", materialKey: "tabela-fixa", poster: "/lesson-placeholder.png", status: "published" },
 ];
 
 export const allCourseLessons = [foundationLesson01, ...courseLessons] as const;

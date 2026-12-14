@@ -36,6 +36,7 @@ import { courseMissionCopy, courseMissionProgressCopy } from "@/lib/course-missi
 import { siteAuditTranslationRows } from "@/lib/site-audit-translations";
 import { lessonQuestionUi } from "@/lib/lesson-01-question-ui";
 import {
+  type CourseIconName,
   allCourseLessons,
   courseMaterialReaderCopy,
   courseLessonUi,
@@ -340,7 +341,8 @@ type IconName =
   | "zap"
   | "star"
   | "plane"
-  | "info";
+  | "info"
+  | CourseIconName;
 
 const languageOptions: {
   code: Lang;
@@ -5044,6 +5046,88 @@ function Icon({
         <path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z" />
       </>
     ),
+    users: (
+      <>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+      </>
+    ),
+    shoppingBag: (
+      <>
+        <path d="M5 8h14l1 13H4L5 8Z" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+      </>
+    ),
+    wallet: (
+      <>
+        <path d="M4 6.5h15a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h13v4" />
+        <path d="M21 11h-5a2 2 0 0 0 0 4h5" />
+        <path d="M16 13h.01" />
+      </>
+    ),
+    coins: (
+      <>
+        <ellipse cx="12" cy="6" rx="8" ry="3" />
+        <path d="M4 6v5c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 11v5c0 1.7 3.6 3 8 3 1.1 0 2.2-.1 3.2-.3M20 11v2" />
+        <path d="M8 9h.01M8 14h.01" />
+      </>
+    ),
+    fuel: (
+      <>
+        <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M3 21h14" />
+        <path d="M7 7h6v5H7zM16 8h2l3 3v6a2 2 0 0 1-4 0v-4" />
+      </>
+    ),
+    car: (
+      <>
+        <path d="m5 11 1.5-4h11L19 11l2 2v5H3v-5l2-2Z" />
+        <path d="M6 18v2M18 18v2M3 14h4M17 14h4M7 11h10" />
+        <circle cx="6.5" cy="16" r="1" />
+        <circle cx="17.5" cy="16" r="1" />
+      </>
+    ),
+    gift: (
+      <>
+        <path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14" />
+        <path d="M12 7H7.5a2.5 2.5 0 1 1 2.4-3.2C10.5 5 12 7 12 7Zm0 0h4.5a2.5 2.5 0 1 0-2.4-3.2C13.5 5 12 7 12 7Z" />
+      </>
+    ),
+    repeat: (
+      <>
+        <path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" />
+      </>
+    ),
+    compass: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m15.5 8.5-2.1 5.1-4.9 1.9 2-5z" />
+      </>
+    ),
+    armchair: (
+      <>
+        <path d="M5 13v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4H5v-2Z" />
+        <path d="M5 13H3v5h18v-5h-2M7 18v3M17 18v3" />
+      </>
+    ),
+    hotel: (
+      <>
+        <path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16M3 21h18" />
+        <path d="M7 7h3M14 7h3M7 11h3M14 11h3M10 21v-5h4v5" />
+      </>
+    ),
+    table: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M3 9h18M3 14h18M9 9v11M15 9v11" />
+      </>
+    ),
+    suitcase: (
+      <>
+        <rect x="3" y="7" width="18" height="14" rx="2" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M8 12v2M16 12v2M8 21v1M16 21v1" />
+      </>
+    ),
     lock: (
       <>
         <rect x="5" y="10" width="14" height="11" rx="2" />
@@ -5233,7 +5317,7 @@ const modules = [
     title: "Programas de fidelidade",
     meta: "5 aulas • 1h 15min",
     state: "current",
-    icon: "spark" as IconName,
+    icon: "users" as IconName,
     lessons: [
       ["Programas de fidelidade", "Em andamento • 18:20"],
       ["Smiles, Azul e LATAM", "Próxima aula • 13:10"],
@@ -10301,7 +10385,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                       onClick={() => openCourseMissionLesson(lesson.id)}
                     >
                       <div className="mission-card-icon">
-                        <Icon name={module.icon} size={20} />
+                        <Icon name={lesson.icon} size={20} />
                       </div>
                       <div className="mission-card-copy">
                         <div>
