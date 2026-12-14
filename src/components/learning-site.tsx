@@ -10377,7 +10377,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                   <span>{`${courseLessonUi[language].moduleLabel} ${module.number} · ${getCourseModuleTitle(module.id, language)}`}</span>
                   <small>{formatMissionText(missionProgressCopy.moduleLessonCount, { count: lessons.length })}</small>
                 </h4>
-                <div className="mission-grid">
+                <div className={`mission-grid${lessons.length === 1 ? " mission-grid--single-lesson" : ""}`}>
                   {lessons.map(({ lesson, status, progress, xpAvailable }) => (
                     <button
                       className={`mission-card ${status === "completed" ? "completed" : status === "in-progress" ? "in-progress" : ""}`}
