@@ -5,6 +5,10 @@ import { reorderStableCourseLessonQuestion } from "@/lib/course-lesson-option-or
 import { courseLessonQuestionSetsA } from "./course-lesson-questions-a";
 import { courseLessonQuestionSetsB } from "./course-lesson-questions-b";
 import { courseLessonQuestionSetsC } from "./course-lesson-questions-c";
+import { courseLessonQuestionSetsExtraA } from "./course-lesson-questions-extra-a";
+import { courseLessonQuestionSetsExtraB } from "./course-lesson-questions-extra-b";
+import { courseLessonQuestionSetsExtraC } from "./course-lesson-questions-extra-c";
+import { courseLessonQuestionSetsExtraD } from "./course-lesson-questions-extra-d";
 
 export type CourseLessonQuestion = {
   id: string;
@@ -19,11 +23,30 @@ export type CourseLessonQuestion = {
   }>;
 };
 
-const sourceQuestionSets = {
+const baseQuestionSets = {
   ...courseLessonQuestionSetsA,
   ...courseLessonQuestionSetsB,
   ...courseLessonQuestionSetsC,
 } as unknown as Record<string, readonly CourseLessonQuestion[]>;
+const supplementalQuestionSets = {
+  ...courseLessonQuestionSetsExtraA,
+  ...courseLessonQuestionSetsExtraB,
+  ...courseLessonQuestionSetsExtraC,
+  ...courseLessonQuestionSetsExtraD,
+} as unknown as Record<string, readonly CourseLessonQuestion[]>;
+
+for (const lessonId of Object.keys(supplementalQuestionSets)) {
+  if (!baseQuestionSets[lessonId]) {
+    throw new Error(`Supplemental questions reference unknown lesson: ${lessonId}`);
+  }
+}
+
+const sourceQuestionSets = Object.fromEntries(
+  Object.entries(baseQuestionSets).map(([lessonId, questions]) => [
+    lessonId,
+    [...questions, ...(supplementalQuestionSets[lessonId] ?? [])],
+  ]),
+) as Record<string, readonly CourseLessonQuestion[]>;
 
 // Keep answer positions balanced and stable across requests/deploys. The same
 // reordered option tuple and correct index are used by GET, POST, and history.
