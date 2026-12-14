@@ -1,6 +1,5 @@
 import type { CourseLesson, CourseLessonProgressState } from "./course-lessons";
-
-const LESSON_QUESTION_COUNT = 4;
+import { courseLessonQuestionCounts } from "./course-lessons";
 
 export function isCourseMapProgressReady(
   authenticatedUserId: string | null,
@@ -32,7 +31,11 @@ export function getCourseLessonProgressState(
     ? [...answeredQuestionIds].filter((id) => /^(review|challenge)-(milhas|programas)-\d{2}$/.test(id))
     : [...answeredQuestionIds].filter((id) => id.includes(`-lesson-${String(lesson.number).padStart(2, "0")}-`));
 
-  if (lesson.number > 1 && lessonQuestionIds.length >= LESSON_QUESTION_COUNT) {
+  const questionCounts = courseLessonQuestionCounts[lesson.number];
+  const lessonQuestionCount = questionCounts
+    ? questionCounts.review + questionCounts.challenge
+    : 0;
+  if (lessonQuestionCount > 0 && lessonQuestionIds.length >= lessonQuestionCount) {
     return "completed";
   }
   if (lessonQuestionIds.length > 0) return "in-progress";

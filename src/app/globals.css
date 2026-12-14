@@ -1287,3 +1287,25 @@ html[data-motion="off"] .module-row:not(.locked):hover, html[data-motion="off"] 
   .course-coming-soon-item small { grid-column: 2; }
 }
 
+/* Mission course map and XP cards: keep labels readable in both themes. */
+.mission-course-map { display: grid; gap: 18px; }
+.mission-module-group { display: grid; gap: 9px; }
+.mission-module-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; color: #303030; font-size: 12px; }
+.mission-module-heading small { color: #52667A; font-size: 9px; font-weight: 700; }
+.mission-card .mission-state { color: #52667A; }
+.mission-card .xp-pill { color: #303030; background: #DDE9F3; }
+.mission-card p { color: #52667A; }
+.mission-question-progress { display: block; margin-top: 6px; color: #52667A; font-size: 8px; line-height: 1.35; }
+.mission-card .mission-action { color: #345B7B; }
+.mission-streak svg { color: #7A5B15; }
+.streak-banner .streak-graphic { color: #303030; }
+.streak-banner .small-label { color: #52667A; }
+.streak-banner > svg { color: #7A5B15; }
+html[data-theme="dark"] .mission-module-heading { color: #F3F4F6; }
+html[data-theme="dark"] .mission-module-heading small,
+html[data-theme="dark"] .streak-banner .small-label { color: #CBD5E1; }
+html[data-theme="dark"] .mission-card .xp-pill { color: #F8FAFC; background: #334155; }
+html[data-theme="dark"] .mission-question-progress { color: #CBD5E1; }
+html[data-theme="dark"] .streak-banner .streak-graphic { color: #F8FAFC; background: #334155; }
+html[data-theme="dark"] .streak-banner > svg { color: #F8E9BF; }
+
