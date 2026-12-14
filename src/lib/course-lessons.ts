@@ -20,6 +20,27 @@ export type CourseLesson = {
   status: "published" | "preparing";
 };
 
+// Counts are shared with the client-side course map; question answers and XP
+// are still validated and persisted by the server-side question endpoint.
+export const courseLessonQuestionCounts: Readonly<Record<number, { review: number; challenge: number }>> = {
+  1: { review: 10, challenge: 10 },
+  2: { review: 10, challenge: 10 },
+  3: { review: 10, challenge: 10 },
+  4: { review: 5, challenge: 5 },
+  5: { review: 10, challenge: 10 },
+  6: { review: 10, challenge: 10 },
+  7: { review: 10, challenge: 10 },
+  8: { review: 10, challenge: 10 },
+  9: { review: 10, challenge: 10 },
+  10: { review: 10, challenge: 10 },
+  11: { review: 10, challenge: 10 },
+  12: { review: 10, challenge: 10 },
+  13: { review: 10, challenge: 10 },
+  14: { review: 10, challenge: 10 },
+  15: { review: 10, challenge: 10 },
+  16: { review: 10, challenge: 10 },
+};
+
 export type LessonLanguage = "pt-BR" | "en" | "pt-PT" | "es" | "ja" | "zh";
 
 export type CourseLessonProgressState = "completed" | "in-progress" | "not-started" | "unavailable";

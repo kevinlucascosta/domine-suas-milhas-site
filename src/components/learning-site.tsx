@@ -32,7 +32,7 @@ import {
 } from "@/lib/home-hero-motion";
 import { copyAdditions } from "@/lib/copy-additions";
 import { lesson01TranslationRows } from "@/lib/lesson-01-translations";
-import { courseMissionCopy } from "@/lib/course-missions-translations";
+import { courseMissionCopy, courseMissionProgressCopy } from "@/lib/course-missions-translations";
 import { siteAuditTranslationRows } from "@/lib/site-audit-translations";
 import { lessonQuestionUi } from "@/lib/lesson-01-question-ui";
 import {
@@ -42,6 +42,7 @@ import {
   courseLessonPageCopy,
   courseLessons,
   courseModules,
+  courseLessonQuestionCounts,
   foundationLesson01,
   getCourseLessonDescription,
   getCourseLessonTitle,
@@ -10108,6 +10109,12 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
 
   const renderMissions = () => {
     const missionCopy = courseMissionCopy[language] ?? courseMissionCopy["pt-BR"];
+    const missionProgressCopy = courseMissionProgressCopy[language] ?? courseMissionProgressCopy["pt-BR"];
+    const formatMissionText = (template: string, values: Record<string, number>) =>
+      Object.entries(values).reduce(
+        (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
+        template,
+      );
     const missions = [
       {
         key: "profile_complete" as MissionKey,
@@ -10142,31 +10149,62 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         destination: 7,
       },
     ];
-    const reviewAnswered = lessonQuestions.review.filter((question) =>
-      getLessonQuestionAttempt(question.id),
-    ).length;
-    const challengeAnswered = lessonQuestions.challenge.filter((question) =>
-      getLessonQuestionAttempt(question.id),
-    ).length;
-    const reviewComplete = reviewAnswered === lessonQuestions.review.length;
-    const challengeComplete =
-      challengeAnswered === lessonQuestions.challenge.length;
-    const totalLessonQuestions =
-      lessonQuestions.review.length + lessonQuestions.challenge.length;
-    const courseMapItems = [
-      {
-        title: missionCopy.courseLessonTitle,
-        text: missionCopy.courseLessonText,
-        status:
-          reviewComplete && challengeComplete
-            ? "completed"
-            : reviewAnswered || challengeAnswered
-              ? "in-progress"
-              : "next",
-        progress: `${reviewAnswered + challengeAnswered} / ${totalLessonQuestions} ${missionCopy.questions}`,
-        icon: "book" as IconName,
-      },
-    ];
+    const progressIsReady = isCourseMapProgressReady(
+      authenticatedUser?.id ?? null,
+      courseProgressUserId,
+      missionProgressUserId,
+      courseProgressLoadState,
+      missionProgressLoadState,
+      missionsLoaded,
+    );
+    const answeredQuestionIds = new Set(
+      progressIsReady ? lessonQuestionAttempts.map((attempt) => attempt.questionId) : [],
+    );
+    const completedLessonIds = new Set(
+      progressIsReady
+        ? missionCompletions
+            .filter((mission) => mission.mission_key === "lesson_01_complete")
+            .map(() => foundationLesson01.id)
+        : [],
+    );
+    const courseMapGroups = courseModules.map((module) => ({
+      module,
+      lessons: allCourseLessons
+        .filter((lesson) => lesson.moduleId === module.id)
+        .sort((first, second) => first.number - second.number)
+        .map((lesson) => {
+          const questionCounts = courseLessonQuestionCounts[lesson.number] ?? { review: 0, challenge: 0 };
+          const lessonQuestionPrefix = `-lesson-${String(lesson.number).padStart(2, "0")}-`;
+          const lessonQuestionIds = [...answeredQuestionIds].filter((questionId) =>
+            lesson.number === 1
+              ? /^(review|challenge)-(milhas|programas)-\d{2}$/.test(questionId)
+              : questionId.includes(lessonQuestionPrefix),
+          );
+          const reviewAnswered = lessonQuestionIds.filter((questionId) => questionId.startsWith("review-")).length;
+          const challengeAnswered = lessonQuestionIds.filter((questionId) => questionId.startsWith("challenge-")).length;
+          return {
+            lesson,
+            status: getCourseLessonProgressState(lesson, answeredQuestionIds, completedLessonIds),
+            progress: formatMissionText(missionProgressCopy.lessonProgress, {
+              answered: Math.min(reviewAnswered, questionCounts.review) + Math.min(challengeAnswered, questionCounts.challenge),
+              total: questionCounts.review + questionCounts.challenge,
+            }),
+            xpAvailable: formatMissionText(missionProgressCopy.availableXp, {
+              xp: questionCounts.review * 5 + questionCounts.challenge * 10,
+            }),
+          };
+        }),
+    }));
+    const openCourseMissionLesson = (lessonId: string) => {
+      if (lessonId === foundationLesson01.id) {
+        goTo(6);
+        return;
+      }
+      const lesson = courseLessons.find((item) => item.id === lessonId);
+      if (!lesson) return;
+      router.push(`/aula?module=${encodeURIComponent(lesson.moduleId)}&lesson=${encodeURIComponent(lesson.id)}`);
+      setMobileMenuOpen(false);
+    };
     const completedCount = missions.filter((mission) =>
       isMissionComplete(mission.key),
     ).length;
@@ -10185,7 +10223,6 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
                 startedMissionKeys.includes(mission.key),
             )
           : missions.filter((mission) => isMissionComplete(mission.key));
-    const answeredLessonQuestions = reviewAnswered + challengeAnswered;
     return (
       <div className="missions-layout">
         <div className="missions-top">
@@ -10205,7 +10242,11 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               <span className="small-label">{missionCopy.xpProgress}</span>
               <b>
                 {missionsLoaded
-                  ? `${levelProgress.xpIntoLevel} / ${levelProgress.xpToNextLevel} XP · faltam ${levelProgress.xpToNextLevel - levelProgress.xpIntoLevel} XP`
+                  ? formatMissionText(missionProgressCopy.xpToNextLevel, {
+                      current: levelProgress.xpIntoLevel,
+                      total: levelProgress.xpToNextLevel,
+                      remaining: levelProgress.xpToNextLevel - levelProgress.xpIntoLevel,
+                    })
                   : missionCopy.loadingXp}
               </b>
               <ProgressBar
@@ -10219,13 +10260,13 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             className={missionView === "map" ? "active" : ""}
             onClick={() => setMissionView("map")}
           >
-            {missionCopy.map} <b>1</b>
+            {missionCopy.map} <b>{allCourseLessons.length}</b>
           </button>
           <button
             className={missionView === "all" ? "active" : ""}
             onClick={() => setMissionView("all")}
           >
-            {missionCopy.all} <b>4</b>
+            {missionCopy.all} <b>{missions.length}</b>
           </button>
           <button
             className={missionView === "in-progress" ? "active" : ""}
@@ -10245,43 +10286,44 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </span>
         </div>
         {missionView === "map" ? (
-          <div className="mission-grid">
-            {courseMapItems.map((item, index) => (
-              <button
-                className={`mission-card ${item.status === "completed" ? "completed" : item.status === "in-progress" ? "in-progress" : ""}`}
-                key={item.title}
-                onClick={() => goTo(6)}
-              >
-                <div className={`mission-card-icon icon-${index}`}>
-                  <Icon name={item.icon} size={20} />
+          <div className="mission-course-map">
+            {courseMapGroups.map(({ module, lessons }) => (
+              <section className="mission-module-group" key={module.id}>
+                <h4 className="mission-module-heading">
+                  <span>{`${courseLessonUi[language].moduleLabel} ${module.number} · ${getCourseModuleTitle(module.id, language)}`}</span>
+                  <small>{formatMissionText(missionProgressCopy.moduleLessonCount, { count: lessons.length })}</small>
+                </h4>
+                <div className="mission-grid">
+                  {lessons.map(({ lesson, status, progress, xpAvailable }) => (
+                    <button
+                      className={`mission-card ${status === "completed" ? "completed" : status === "in-progress" ? "in-progress" : ""}`}
+                      key={lesson.id}
+                      onClick={() => openCourseMissionLesson(lesson.id)}
+                    >
+                      <div className="mission-card-icon">
+                        <Icon name={module.icon} size={20} />
+                      </div>
+                      <div className="mission-card-copy">
+                        <div>
+                          <span className="mission-state">
+                            {status === "completed" ? (
+                              <><Icon name="check" size={12} /> {missionCopy.lessonComplete}</>
+                            ) : status === "in-progress" ? missionCopy.inProgress : missionCopy.available}
+                          </span>
+                          <span className="xp-pill">{xpAvailable}</span>
+                        </div>
+                        <h4>{`${courseLessonUi[language].lessonLabel} ${String(lesson.number).padStart(2, "0")} · ${getCourseLessonTitle(lesson.id, lesson.title, language)}`}</h4>
+                        <p>{lesson.number === 1 ? missionCopy.courseLessonText : getCourseLessonDescription(lesson.id, language)}</p>
+                        <span className="mission-question-progress">{progress}</span>
+                        <div className="mission-action">
+                          {status === "completed" ? missionCopy.viewLesson : status === "in-progress" ? missionCopy.continueLesson : missionCopy.startLesson}
+                          <Icon name="arrowRight" size={15} />
+                        </div>
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                <div className="mission-card-copy">
-                  <div>
-                    <span className="mission-state">
-                      {item.status === "completed" ? (
-                        <>
-                          <Icon name="check" size={12} /> {missionCopy.lessonComplete}
-                        </>
-                      ) : item.status === "in-progress" ? (
-                        missionCopy.inProgress
-                      ) : (
-                        missionCopy.available
-                      )}
-                    </span>
-                    <span className="xp-pill">{item.progress}</span>
-                  </div>
-                  <h4>{item.title}</h4>
-                  <p>{item.text}</p>
-                  <div className="mission-action">
-                    {item.status === "completed"
-                      ? missionCopy.viewLesson
-                      : item.status === "in-progress"
-                        ? missionCopy.continueLesson
-                        : missionCopy.startLesson}
-                    <Icon name="arrowRight" size={15} />
-                  </div>
-                </div>
-              </button>
+              </section>
             ))}
           </div>
         ) : (
@@ -10340,11 +10382,14 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           </div>
           <div>
             <span className="small-label">
-              NÍVEL {levelProgress.level} · {levelProgress.title.toUpperCase()}
+              {missionCopy.level} {levelProgress.level} · {levelProgress.title.toUpperCase()}
             </span>
             <h4>
-              {levelProgress.xpIntoLevel} de {levelProgress.xpToNextLevel} XP
-              para o próximo nível.
+              {formatMissionText(missionProgressCopy.xpToNextLevel, {
+                current: levelProgress.xpIntoLevel,
+                total: levelProgress.xpToNextLevel,
+                remaining: levelProgress.xpToNextLevel - levelProgress.xpIntoLevel,
+              })}
             </h4>
           </div>
           <Icon name="trophy" size={31} />
