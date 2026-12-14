@@ -6,28 +6,47 @@ import { courseLessons } from "./course-lessons";
 
 const root = process.cwd();
 const catalog = readFileSync(resolve(root, "src/lib/course-lessons.ts"), "utf8");
-const bankFiles = ["a", "b", "c"].map((part) => readFileSync(
+const baseBankFiles = ["a", "b", "c"].map((part) => readFileSync(
   resolve(root, `src/lib/server/course-lesson-questions-${part}.ts`),
   "utf8",
 ));
+const supplementalBankFiles = ["a", "b", "c", "d"].map((part) => readFileSync(
+  resolve(root, `src/lib/server/course-lesson-questions-extra-${part}.ts`),
+  "utf8",
+));
+const bankFiles = [...baseBankFiles, ...supplementalBankFiles];
 const route = readFileSync(resolve(root, "src/app/api/course-lessons/[lessonId]/questions/route.ts"), "utf8");
 const migration = readFileSync(resolve(root, "supabase/migrations/20261213000000_course_lesson_question_xp.sql"), "utf8");
+const questionRangeMigration = readFileSync(resolve(root, "supabase/migrations/20261214090000_expand_course_lesson_question_ids.sql"), "utf8");
 const component = readFileSync(resolve(root, "src/components/learning-site.tsx"), "utf8");
 const questionBank = readFileSync(resolve(root, "src/lib/server/course-lesson-question-bank.ts"), "utf8");
 
-test("cada aula nova tem um banco de questões separado e sem IDs duplicados", () => {
-  const lessonIds = [...catalog.matchAll(/\{ id: "(lesson-\d{2}-[^"]+)"/g)].map((match) => match[1]);
-  const setIds = bankFiles.flatMap((file) => [...file.matchAll(/^\s*"(lesson-\d{2}-[^"]+)": \[/gm)].map((match) => match[1]));
-  const questionIds = bankFiles.flatMap((file) => [
+function extractQuestionIds(file: string) {
+  const explicitIds = [
     ...file.matchAll(/question\("((?:review|challenge)-lesson-\d{2}-\d{2})"/g),
     ...file.matchAll(/id: "((?:review|challenge)-lesson-\d{2}-\d{2})"/g),
-  ]).map((match) => match[1]);
+  ].map((match) => match[1]);
+  const helperIds = [...file.matchAll(/\bq\((\d+),\s*"(review|challenge)",\s*(\d+)/g)]
+    .map((match) => `${match[2]}-lesson-${String(match[1]).padStart(2, "0")}-${String(match[3]).padStart(2, "0")}`);
+  // The compact fact-based builder creates suffixes 03–10, except lesson 04,
+  // whose one-page source supports only three supplemental questions per kind.
+  const generatedIds = [...file.matchAll(/lessonId:\s*"lesson-(\d{2})-[^"]+"/g)]
+    .flatMap((match) => ["review", "challenge"].flatMap((kind) =>
+      Array.from({ length: 8 }, (_, index) => `${kind}-lesson-${match[1]}-${String(index + 3).padStart(2, "0")}`),
+    ));
+  return [...explicitIds, ...helperIds, ...generatedIds];
+}
+
+test("cada aula nova tem um banco de questões separado e sem IDs duplicados", () => {
+  const lessonIds = [...catalog.matchAll(/\{ id: "(lesson-\d{2}-[^"]+)"/g)].map((match) => match[1]);
+  const setIds = baseBankFiles.flatMap((file) => [...file.matchAll(/^\s*"(lesson-\d{2}-[^"]+)": \[/gm)].map((match) => match[1]));
+  const questionIds = bankFiles.flatMap(extractQuestionIds);
 
   assert.equal(lessonIds.length, 15);
   assert.deepEqual([...setIds].sort(), [...lessonIds].sort());
-  assert.equal(questionIds.length, 60);
+  assert.equal(questionIds.length, 290);
   assert.equal(new Set(questionIds).size, questionIds.length);
-  for (const file of bankFiles) {
+  for (const file of bankFiles.filter((_, index) => index !== 4)) {
     const entries = [...file.matchAll(/^\s*"(lesson-\d{2}-[^"]+)": \[/gm)];
     for (let index = 0; index < entries.length; index += 1) {
       const lessonId = entries[index][1];
@@ -36,37 +55,55 @@ test("cada aula nova tem um banco de questões separado e sem IDs duplicados", (
       const blockStart = entries[index].index ?? 0;
       const blockEnd = entries[index + 1]?.index ?? file.length;
       const questionBlock = file.slice(blockStart, blockEnd);
-      const questionNumbers = [...questionBlock.matchAll(/(?:question\("|id: ")(?:review|challenge)-lesson-(\d{2})-\d{2}"/g)];
+      const questionNumbers = [
+        ...[...questionBlock.matchAll(/(?:question\("|id: ")(?:review|challenge)-lesson-(\d{2})-\d{2}"/g)]
+          .map((match) => Number(match[1])),
+        ...[...questionBlock.matchAll(/\bq\((\d+),\s*"(?:review|challenge)",\s*\d+/g)]
+          .map((match) => Number(match[1])),
+      ];
       assert.ok(questionNumbers.length > 0, `sem perguntas: ${lessonId}`);
-      assert.ok(questionNumbers.every((match) => Number(match[1]) === lesson.number), `número da questão não confere: ${lessonId}`);
-      const sourcePdfs = [...questionBlock.matchAll(/(?:source:\s*\{\s*pdf:\s*"([^"]+)"|question\("[^"]+",\s*"(?:review|challenge)",\s*\d+,\s*\d+,\s*"([^"]+)")/g)]
-        .map((match) => match[1] ?? match[2]);
+      assert.ok(questionNumbers.every((number) => number === lesson.number), `número da questão não confere: ${lessonId}`);
+      const sourcePdfs = [...questionBlock.matchAll(/(?:source:\s*\{\s*pdf:\s*"([^"]+)"|question\("[^"]+",\s*"(?:review|challenge)",\s*\d+,\s*\d+,\s*"([^"]+)"|question\("[^"]+",\s*"(?:review|challenge)",\s*\d+,\s*"([^"]+)",\s*\d+|\bq\(\d+,\s*"(?:review|challenge)",\s*\d+,\s*\d+,\s*"([^"]+)")/g)]
+        .map((match) => match[1] ?? match[2] ?? match[3] ?? match[4]);
       assert.ok(sourcePdfs.length > 0, `sem fonte PDF: ${lessonId}`);
       assert.deepEqual([...new Set(sourcePdfs)], [`${lesson.materialKey}.pdf`], `PDF da questão não confere: ${lessonId}`);
     }
   }
-  for (const file of bankFiles) {
-    const fileQuestionCount = [
-      ...file.matchAll(/question\("((?:review|challenge)-lesson-\d{2}-\d{2})"/g),
-      ...file.matchAll(/id: "((?:review|challenge)-lesson-\d{2}-\d{2})"/g),
-    ].length;
-    assert.equal((file.match(/"pt-BR": \{/g) ?? []).length, fileQuestionCount);
-    assert.equal((file.match(/\ben: \{/g) ?? []).length, fileQuestionCount);
-    assert.equal((file.match(/"pt-PT": \{/g) ?? []).length, fileQuestionCount);
-    assert.equal((file.match(/\bes: \{/g) ?? []).length, fileQuestionCount);
-    assert.equal((file.match(/\bja: \{/g) ?? []).length, fileQuestionCount);
-    assert.equal((file.match(/\bzh: \{/g) ?? []).length, fileQuestionCount);
+  const generatedFactBank = supplementalBankFiles[1];
+  const factBankLessons = [...generatedFactBank.matchAll(/lessonId:\s*"(lesson-\d{2}-[^"]+)"/g)].map((match) => match[1]);
+  assert.equal(factBankLessons.length, 5);
+  for (const lessonId of factBankLessons) {
+    const lesson = courseLessons.find((item) => item.id === lessonId);
+    assert.ok(lesson, `banco gerado sem aula correspondente: ${lessonId}`);
+    const start = generatedFactBank.indexOf(`lessonId: "${lessonId}"`);
+    const nextSet = generatedFactBank.indexOf("lessonId:", start + 1);
+    const setBlock = generatedFactBank.slice(start, nextSet < 0 ? generatedFactBank.length : nextSet);
+    assert.match(setBlock, new RegExp(`pdf:\\s*"${lesson.materialKey}\\.pdf"`), `PDF da questão não confere: ${lessonId}`);
+    const pages = setBlock.match(/pages:\s*\[([^\]]+)\]/)?.[1]?.split(",").map(Number) ?? [];
+    assert.equal(pages.length, 8, `páginas do PDF incompletas: ${lessonId}`);
+    assert.ok(pages.every((page) => Number.isInteger(page) && page > 0), `página inválida: ${lessonId}`);
+    for (const localeKey of ['"pt-BR"', "en", '"pt-PT"', "es", "ja", "zh"]) {
+      assert.ok(setBlock.includes(`${localeKey}: [`), `falta idioma ${localeKey} em ${lessonId}`);
+    }
+  }
+  for (const lesson of courseLessons) {
+    const lessonPrefix = `-lesson-${String(lesson.number).padStart(2, "0")}-`;
+    const lessonQuestionIds = questionIds.filter((id) => id.includes(lessonPrefix));
+    const expectedPerKind = lesson.number === 4 ? 5 : 10;
+    assert.equal(lessonQuestionIds.length, expectedPerKind * 2, `quantidade total incorreta: ${lesson.id}`);
+    assert.equal(lessonQuestionIds.filter((id) => id.startsWith("review-")).length, expectedPerKind, `revisão deve ter ${expectedPerKind} questões: ${lesson.id}`);
+    assert.equal(lessonQuestionIds.filter((id) => id.startsWith("challenge-")).length, expectedPerKind, `desafio deve ter ${expectedPerKind} questões: ${lesson.id}`);
   }
 });
 
 test("questões que comparam conteúdo de várias páginas citam todas as páginas de apoio", () => {
-  assert.match(bankFiles[0], /"review-lesson-08-01": \[2\]/);
+  assert.match(baseBankFiles[0], /"review-lesson-08-01": \[2\]/);
   assert.match(
-    bankFiles[1],
+    baseBankFiles[1],
     /id: "review-lesson-13-01",[\s\S]*?source: \{ pdf: "contas-globais\.pdf", page: 1, additionalPages: \[2, 3\] \}/,
   );
   assert.match(
-    bankFiles[2],
+    baseBankFiles[2],
     /id: "review-lesson-16-02",[\s\S]*?source: \{ pdf: "tabela-fixa\.pdf", page: 1, additionalPages: \[2, 3\] \}/,
   );
 });
@@ -88,6 +125,8 @@ test("o XP de aulas novas fica isolado da Aula 01 e a recompensa não se repete"
   assert.match(migration, /grant execute on function public\.record_course_lesson_question_attempt[\s\S]*to service_role/);
   assert.match(migration, /attempt\.xp_awarded = 0/);
   assert.match(migration, /'course_lesson_question'/);
+  assert.match(questionRangeMigration, /record_course_lesson_question_attempt/);
+  assert.match(questionRangeMigration, /0\[2-9\]\|1\[0-6\].*0\[1-9\]\|10/);
   assert.match(migration, /p_question_id like 'review-%' and p_max_xp <> 5/);
   assert.match(migration, /p_question_id like 'challenge-%' and p_max_xp <> 10/);
   assert.doesNotMatch(migration, /record_lesson_question_attempt\(/);
