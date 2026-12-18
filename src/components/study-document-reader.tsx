@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { canPersistPreferences } from "@/components/cookie-preferences";
+import { resolveLanguagePreference, supportedSiteLanguages } from "@/lib/language-preference";
 import { localizedSiteDescription, localizedSiteTitle } from "@/lib/site-routes";
 import { allCourseLessons, courseLessonUi, courseLessons, courseMaterialReaderCopy, courseModules, foundationLesson01, getCourseLessonDescription, getCourseLessonTitle, getCourseModuleTitle } from "@/lib/course-lessons";
 import { getCourseLessonObjectives } from "@/lib/course-lesson-objectives";
@@ -76,23 +77,21 @@ const copy: Record<Lang, Record<string, string>> = {
 };
 
 function readStoredLanguage(): Lang {
-  try {
-    const localValue = window.localStorage.getItem("domine-language");
-    const sessionValue = window.sessionStorage.getItem("domine-language");
-    const cookieValue = document.cookie
-      .split(";")
-      .map((part) => part.trim())
-      .find((part) => part.startsWith("domine-language="))
-      ?.split("=")[1];
-    // A selection made during the current session must win over stale
-    // consent-gated local storage or cookie values.
-    const saved = sessionValue ?? localValue ?? cookieValue;
-    return languages.some((item) => item.code === saved)
-      ? (saved as Lang)
-      : "pt-BR";
-  } catch {
-    return "pt-BR";
-  }
+  return resolveLanguagePreference(
+    [
+      () => window.sessionStorage.getItem("domine-language"),
+      () => window.localStorage.getItem("domine-language"),
+      () => {
+        const cookie = document.cookie
+          .split(";")
+          .map((part) => part.trim())
+          .find((part) => part.startsWith("domine-language="));
+        return cookie ? decodeURIComponent(cookie.slice("domine-language=".length)) : null;
+      },
+    ],
+    supportedSiteLanguages,
+    "pt-BR",
+  );
 }
 
 function persistLanguage(next: Lang) {

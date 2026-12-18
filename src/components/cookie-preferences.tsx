@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { resolveLanguagePreference, supportedSiteLanguages } from "@/lib/language-preference";
+import { createCookiePreferenceStore } from "@/lib/cookie-preference-store";
 
 const storageKey = "milhas-cookie-preferences-v1";
 const preferenceChangeEvent = "milhas:cookie-preferences-change";
@@ -15,14 +17,21 @@ const cookieCopy: Record<Lang, { eyebrow: string; title: string; description: st
 };
 function readLanguage(): Lang {
   if (typeof window === "undefined") return "pt-BR";
-  try {
-    const local = window.localStorage.getItem("domine-language");
-    const session = window.sessionStorage.getItem("domine-language");
-    const cookie = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("domine-language="))?.split("=")[1];
-    // The current session selection must win over stale consent-gated values.
-    const saved = session ?? local ?? cookie;
-    return saved && Object.hasOwn(cookieCopy, saved) ? saved as Lang : "pt-BR";
-  } catch { return "pt-BR"; }
+  return resolveLanguagePreference(
+    [
+      () => window.sessionStorage.getItem("domine-language"),
+      () => window.localStorage.getItem("domine-language"),
+      () => {
+        const cookie = document.cookie
+          .split(";")
+          .map((part) => part.trim())
+          .find((part) => part.startsWith("domine-language="));
+        return cookie ? decodeURIComponent(cookie.slice("domine-language=".length)) : null;
+      },
+    ],
+    supportedSiteLanguages,
+    "pt-BR",
+  );
 }
 function subscribeLanguage(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -31,20 +40,18 @@ function subscribeLanguage(callback: () => void) {
 }
 function serverLanguage(): Lang { return "pt-BR"; }
 type Choice = { necessary: true; preferences: boolean; updatedAt: string };
-let cachedStoredChoice: string | null | undefined;
-let cachedChoice: Choice | null = null;
+const cookiePreferenceStore = createCookiePreferenceStore({
+  storageKey,
+  languageKey: "domine-language",
+  getStorage: () => window.localStorage,
+  clearLanguageCookie: () => {
+    document.cookie = "domine-language=; Path=/; Max-Age=0; SameSite=Lax";
+  },
+});
 
 function readChoice() {
   if (typeof window === "undefined") return null;
-  const storedChoice = window.localStorage.getItem(storageKey);
-  if (storedChoice === cachedStoredChoice) return cachedChoice;
-  cachedStoredChoice = storedChoice;
-  try {
-    cachedChoice = JSON.parse(storedChoice ?? "null") as Choice | null;
-  } catch {
-    cachedChoice = null;
-  }
-  return cachedChoice;
+  return cookiePreferenceStore.read() as Choice | null;
 }
 
 function subscribeChoice(callback: () => void) {
@@ -61,7 +68,7 @@ function serverChoice() {
 }
 
 export function canPersistPreferences() {
-  return readChoice()?.preferences === true;
+  return typeof window !== "undefined" && cookiePreferenceStore.canPersist();
 }
 
 export function CookiePreferences() {
@@ -108,7 +115,12 @@ export function CookiePreferences() {
     };
   }, [visible]);
   useEffect(() => { const reopen = () => setOpen(true); window.addEventListener("milhas:cookie-preferences", reopen); return () => window.removeEventListener("milhas:cookie-preferences", reopen); }, []);
-  const save = (preferences: boolean) => { const next = { necessary: true as const, preferences, updatedAt: new Date().toISOString() }; window.localStorage.setItem(storageKey, JSON.stringify(next)); window.dispatchEvent(new Event(preferenceChangeEvent)); setOpen(false); };
+  const save = (preferences: boolean) => {
+    cookiePreferenceStore.save(preferences);
+    window.dispatchEvent(new Event(preferenceChangeEvent));
+    window.dispatchEvent(new Event("domine-language-change"));
+    setOpen(false);
+  };
   if (choice === undefined || (!open && choice)) return null;
   return <section ref={panelRef} tabIndex={-1} className="cookie-panel" role="dialog" aria-modal="true" aria-labelledby="cookie-preferences-title"><div><p className="small-label">{copy.eyebrow}</p><h2 id="cookie-preferences-title">{copy.title}</h2><p>{copy.description}</p><label className="cookie-option"><input type="checkbox" checked disabled /> {copy.necessary}</label><label className="cookie-option"><input type="checkbox" defaultChecked={choice?.preferences ?? false} id="cookie-preferences-toggle" /> {copy.remember}</label><div className="cookie-actions"><button type="button" className="button" onClick={() => save(false)}>{copy.necessaryOnly}</button><button type="button" className="button button-primary" onClick={() => save((document.getElementById("cookie-preferences-toggle") as HTMLInputElement | null)?.checked ?? false)}>{copy.save}</button></div></div></section>;
 }

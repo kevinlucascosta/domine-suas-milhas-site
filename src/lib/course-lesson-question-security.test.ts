@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { resolve } from "node:path";
-import { courseLessons } from "./course-lessons";
+import { courseLessonQuestionCounts, courseLessons, type LessonLanguage } from "./course-lessons";
+import { getCourseLessonQuestions } from "./server/course-lesson-question-bank";
 
 const root = process.cwd();
 const catalog = readFileSync(resolve(root, "src/lib/course-lessons.ts"), "utf8");
@@ -18,8 +19,10 @@ const bankFiles = [...baseBankFiles, ...supplementalBankFiles];
 const route = readFileSync(resolve(root, "src/app/api/course-lessons/[lessonId]/questions/route.ts"), "utf8");
 const migration = readFileSync(resolve(root, "supabase/migrations/20261213000000_course_lesson_question_xp.sql"), "utf8");
 const questionRangeMigration = readFileSync(resolve(root, "supabase/migrations/20261214090000_expand_course_lesson_question_ids.sql"), "utf8");
+const legacyQuestionMigration = readFileSync(resolve(root, "supabase/migrations/20261218000000_harden_legacy_lesson_xp.sql"), "utf8");
 const component = readFileSync(resolve(root, "src/components/learning-site.tsx"), "utf8");
 const questionBank = readFileSync(resolve(root, "src/lib/server/course-lesson-question-bank.ts"), "utf8");
+const questionLanguages: readonly LessonLanguage[] = ["pt-BR", "en", "pt-PT", "es", "ja", "zh"];
 
 function extractQuestionIds(file: string) {
   const explicitIds = [
@@ -36,6 +39,46 @@ function extractQuestionIds(file: string) {
     ));
   return [...explicitIds, ...helperIds, ...generatedIds];
 }
+
+test("o banco montado entrega questões completas, contagens e IDs estáveis nos seis idiomas", () => {
+  for (const lesson of courseLessons) {
+    const limits = courseLessonQuestionCounts[lesson.number];
+    assert.ok(limits, `contagem ausente: ${lesson.id}`);
+    let stableIds: string[] | null = null;
+
+    for (const language of questionLanguages) {
+      const result = getCourseLessonQuestions(lesson.id, language);
+      assert.ok(result, `banco ausente: ${lesson.id}/${language}`);
+      assert.equal(result.review.length, limits.review, `contagem de revisão: ${lesson.id}/${language}`);
+      assert.equal(result.challenge.length, limits.challenge, `contagem de desafio: ${lesson.id}/${language}`);
+
+      const questions = [...result.review, ...result.challenge];
+      const ids = questions.map((question) => question.id);
+      assert.equal(new Set(ids).size, ids.length, `IDs duplicados: ${lesson.id}/${language}`);
+      if (stableIds === null) stableIds = ids;
+      else assert.deepEqual(ids, stableIds, `IDs ou ordem variam com o idioma: ${lesson.id}/${language}`);
+
+      for (const question of result.review) {
+        assert.equal(question.kind, "review");
+        assert.equal(question.points, 5);
+        assert.ok(question.prompt.trim(), `enunciado vazio: ${question.id}/${language}`);
+        assert.equal(question.options.length, 4, `alternativas incompletas: ${question.id}/${language}`);
+        assert.ok(question.options.every((option) => option.trim()), `alternativa vazia: ${question.id}/${language}`);
+        assert.ok(question.explanation.trim(), `explicação vazia: ${question.id}/${language}`);
+        assert.equal("correctIndex" in question, false, `gabarito exposto: ${question.id}/${language}`);
+      }
+      for (const question of result.challenge) {
+        assert.equal(question.kind, "challenge");
+        assert.equal(question.points, 10);
+        assert.ok(question.prompt.trim(), `enunciado vazio: ${question.id}/${language}`);
+        assert.equal(question.options.length, 4, `alternativas incompletas: ${question.id}/${language}`);
+        assert.ok(question.options.every((option) => option.trim()), `alternativa vazia: ${question.id}/${language}`);
+        assert.ok(question.explanation.trim(), `explicação vazia: ${question.id}/${language}`);
+        assert.equal("correctIndex" in question, false, `gabarito exposto: ${question.id}/${language}`);
+      }
+    }
+  }
+});
 
 test("cada aula nova tem um banco de questões separado e sem IDs duplicados", () => {
   const lessonIds = [...catalog.matchAll(/\{ id: "(lesson-\d{2}-[^"]+)"/g)].map((match) => match[1]);
@@ -116,7 +159,7 @@ test("a API autentica aluno e evita enviar o gabarito antes da resposta", () => 
   assert.match(route, /correctIndex: answer\?\.correctIndex/);
   assert.match(route, /correctIndex: question\.correctIndex/);
   assert.match(route, /Cache-Control.*private, no-store/);
-  assert.match(questionBank, /questions\.map\(reorderStableCourseLessonQuestion\)/);
+  assert.match(questionBank, /questionsWithinLessonLimits\(lessonId, questions\)\.map\(reorderStableCourseLessonQuestion\)/);
 });
 
 test("o XP de aulas novas fica isolado da Aula 01 e a recompensa não se repete", () => {
@@ -130,6 +173,27 @@ test("o XP de aulas novas fica isolado da Aula 01 e a recompensa não se repete"
   assert.match(migration, /p_question_id like 'review-%' and p_max_xp <> 5/);
   assert.match(migration, /p_question_id like 'challenge-%' and p_max_xp <> 10/);
   assert.doesNotMatch(migration, /record_lesson_question_attempt\(/);
-  assert.match(component, /record_lesson_question_attempt/);
+  assert.match(component, /\/api\/lesson-01\/questions\?/);
   assert.match(component, /course_lesson_question/);
+});
+
+test("Aula 01 não expõe o gabarito antes da resposta e registra a tentativa no servidor", () => {
+  const legacyRoute = readFileSync(resolve(root, "src/app/api/lesson-01/questions/route.ts"), "utf8");
+
+  assert.match(legacyRoute, /const \{ correctIndex, explanation, \.\.\.publicQuestion \}/);
+  assert.match(legacyRoute, /includeAnswer \? \{ \.\.\.localized, correctIndex/);
+  assert.match(legacyRoute, /answeredIds\.has\(question\.id\)/);
+  assert.match(legacyRoute, /isTrustedRequestOrigin\(request\)/);
+  assert.match(legacyRoute, /supabase\.rpc\("record_lesson_question_attempt"/);
+  assert.match(component, /fetch\([\s\S]*?\/api\/lesson-01\/questions\?[\s\S]*?method: "POST"/);
+  assert.doesNotMatch(component, /rpc\(\s*"record_lesson_question_attempt"/);
+});
+
+test("Aula 01 valida entitlement no banco e não recompensa de novo a mesma questão", () => {
+  assert.match(legacyQuestionMigration, /from public\.entitlements as entitlement/);
+  assert.match(legacyQuestionMigration, /entitlement\.status = 'active'/);
+  assert.match(legacyQuestionMigration, /pg_advisory_xact_lock/);
+  assert.match(legacyQuestionMigration, /event\.idempotency_key like v_idempotency_prefix \|\| ':%'/);
+  assert.match(legacyQuestionMigration, /lesson_questions_incomplete/);
+  assert.match(legacyQuestionMigration, /select pg_catalog\.count\(\*\)[\s\S]*?\) < 20 then/);
 });
