@@ -2629,7 +2629,7 @@ visualTranslationRows.push(
   ["Próxima foto", "Next photo", "Próxima foto", "Siguiente foto", "次の写真", "下一张照片"],
   ["Aguarde", "Please wait", "Aguarde", "Espera", "お待ちください", "请稍候"],
   ["Perfil completo! Missão concluída: +20 XP.", "Profile complete! Mission completed: +20 XP.", "Perfil completo! Missão concluída: +20 XP.", "¡Perfil completo! Misión completada: +20 XP.", "プロフィール完了！ミッション達成：+20 XP。", "个人资料已完成！任务完成：+20 XP。"],
-  ["Perfil salvo com segurança.", "Profile saved securely.", "Perfil guardado em segurança.", "Perfil guardado de forma segura.", "プロフィールを安全に保存しました。", "个人资料已安全保存。"],
+  ["Alterações salvas com sucesso.", "Changes saved successfully.", "Alterações guardadas com sucesso.", "Cambios guardados correctamente.", "変更を保存しました。", "更改已成功保存。"],
   ["resultado real", "real result", "resultado real", "resultado real", "実際の成果", "真实成果"],
   ["O limite de e-mails do projeto foi atingido. Aguarde até uma hora e tente novamente.", "The project's email sending limit has been reached. Wait up to an hour and try again.", "O limite de envio de e-mails do projeto foi atingido. Aguarde até uma hora e tente novamente.", "Se alcanzó el límite de envío de correos del proyecto. Espera hasta una hora e inténtalo de nuevo.", "プロジェクトのメール送信上限に達しました。最大1時間待ってから再試行してください。", "项目邮件发送次数已达上限，请等待最多一小时后重试。"],
   ["Mensagem de viajante sobre realizar uma viagem em família", "Traveler's story about taking a family trip", "Testemunho de viajante sobre fazer uma viagem em família", "Historia de un viajero sobre un viaje en familia", "家族旅行を実現した旅行者のメッセージ", "关于实现家庭旅行的旅客分享"],
@@ -7164,7 +7164,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       notify(
         earnedProfileXp
           ? "Perfil completo! Missão concluída: +20 XP."
-          : "Perfil salvo com segurança.",
+          : "Alterações salvas com sucesso.",
       );
     } catch (error) {
       console.warn("Could not save student profile", error);
