@@ -1,6 +1,7 @@
 import "server-only";
 
-import { courseLessons, type LessonLanguage } from "@/lib/course-lessons";
+import { courseLessonQuestionCounts, courseLessons, type LessonLanguage } from "@/lib/course-lessons";
+import { limitCourseLessonQuestions } from "@/lib/course-lesson-question-limits";
 import { reorderStableCourseLessonQuestion } from "@/lib/course-lesson-option-order";
 import { courseLessonQuestionSetsA } from "./course-lesson-questions-a";
 import { courseLessonQuestionSetsB } from "./course-lesson-questions-b";
@@ -53,11 +54,24 @@ const sourceQuestionSets = Object.fromEntries(
 const questionSets = Object.fromEntries(
   Object.entries(sourceQuestionSets).map(([lessonId, questions]) => [
     lessonId,
-    questions.map(reorderStableCourseLessonQuestion),
+    questionsWithinLessonLimits(lessonId, questions).map(reorderStableCourseLessonQuestion),
   ]),
 ) as Record<string, readonly CourseLessonQuestion[]>;
 
 const knownLessonIds = new Set(courseLessons.map((lesson) => lesson.id));
+
+function questionsWithinLessonLimits(lessonId: string, questions: readonly CourseLessonQuestion[]) {
+  const lesson = courseLessons.find((candidate) => candidate.id === lessonId);
+  if (!lesson) throw new Error(`Question set references unknown lesson: ${lessonId}`);
+  const limit = courseLessonQuestionCounts[lesson.number];
+  if (!limit) throw new Error(`Question count is missing for lesson: ${lessonId}`);
+
+  try {
+    return limitCourseLessonQuestions(questions, limit);
+  } catch {
+    throw new Error(`Question bank does not meet configured counts for lesson: ${lessonId}`);
+  }
+}
 
 export function getCourseLessonQuestions(lessonId: string, language: LessonLanguage) {
   if (!knownLessonIds.has(lessonId)) return null;

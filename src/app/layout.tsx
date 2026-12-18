@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           nonce={nonce}
           dangerouslySetInnerHTML={{
             __html:
-              "try { const cookie = document.cookie.split(';').map(function(part) { return part.trim(); }).find(function(part) { return part.indexOf('domine-language=') === 0; }); const saved = localStorage.getItem('domine-language') || (cookie ? decodeURIComponent(cookie.split('=')[1]) : null) || sessionStorage.getItem('domine-language') || 'pt-BR'; if (saved) document.documentElement.lang = saved === 'zh' ? 'zh-CN' : saved; } catch {}",
+              "(function() { function readLanguageStorage(name) { try { return window[name].getItem('domine-language'); } catch { return null; } } function readLanguageCookie() { try { const cookie = document.cookie.split(';').map(function(part) { return part.trim(); }).find(function(part) { return part.indexOf('domine-language=') === 0; }); return cookie ? decodeURIComponent(cookie.slice('domine-language='.length)) : null; } catch { return null; } } try { const allowed = ['pt-BR', 'en', 'pt-PT', 'es', 'ja', 'zh']; const candidates = [readLanguageStorage('sessionStorage'), readLanguageStorage('localStorage'), readLanguageCookie()]; const saved = candidates.find(function(value) { return value && allowed.indexOf(value) !== -1; }) || 'pt-BR'; document.documentElement.lang = saved === 'zh' ? 'zh-CN' : saved; } catch {} })();",
           }}
         />
         <meta

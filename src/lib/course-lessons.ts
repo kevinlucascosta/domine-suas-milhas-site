@@ -47,7 +47,7 @@ export const courseLessonQuestionCounts: Readonly<Record<number, { review: numbe
   1: { review: 10, challenge: 10 },
   2: { review: 10, challenge: 10 },
   3: { review: 10, challenge: 10 },
-  4: { review: 5, challenge: 5 },
+  4: { review: 3, challenge: 3 },
   5: { review: 10, challenge: 10 },
   6: { review: 10, challenge: 10 },
   7: { review: 10, challenge: 10 },

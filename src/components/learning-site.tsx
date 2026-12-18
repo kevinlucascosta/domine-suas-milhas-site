@@ -31,6 +31,8 @@ import {
   HOME_HERO_MOTION,
 } from "@/lib/home-hero-motion";
 import { copyAdditions } from "@/lib/copy-additions";
+import { getSiteChromeCopy } from "@/lib/site-chrome-copy";
+import { resolveLanguagePreference, supportedSiteLanguages } from "@/lib/language-preference";
 import { lesson01TranslationRows } from "@/lib/lesson-01-translations";
 import { courseMissionCopy, courseMissionProgressCopy } from "@/lib/course-missions-translations";
 import { siteAuditTranslationRows } from "@/lib/site-audit-translations";
@@ -226,23 +228,21 @@ function getGoogleProfileImage(user: User | null) {
 }
 
 function readLanguage(): Lang {
-  try {
-    const localStorageValue = localStorage.getItem("domine-language");
-    const sessionStorageValue = sessionStorage.getItem("domine-language");
-    const cookieValue = document.cookie
-      .split(";")
-      .map((part) => part.trim())
-      .find((part) => part.startsWith("domine-language="))
-      ?.split("=")[1];
-    // Session intent is the freshest user action and must not be replaced by
-    // a stale local value when optional cookie persistence is disabled.
-    const saved = sessionStorageValue ?? localStorageValue ?? cookieValue;
-    return (
-      languageOptions.find((option) => option.code === saved)?.code ?? "pt-BR"
-    );
-  } catch {
-    return "pt-BR";
-  }
+  return resolveLanguagePreference(
+    [
+      () => sessionStorage.getItem("domine-language"),
+      () => localStorage.getItem("domine-language"),
+      () => {
+        const cookie = document.cookie
+          .split(";")
+          .map((part) => part.trim())
+          .find((part) => part.startsWith("domine-language="));
+        return cookie ? decodeURIComponent(cookie.slice("domine-language=".length)) : null;
+      },
+    ],
+    supportedSiteLanguages,
+    "pt-BR",
+  );
 }
 function subscribeLanguage(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -5706,6 +5706,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const [missionView, setMissionView] = useState<MissionView>("map");
   const [courseMapFilter, setCourseMapFilter] = useState<"all" | "completed" | "in-progress">("all");
   const [toast, setToast] = useState("");
+  const toastTimeoutRef = useRef<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
     null,
@@ -5749,6 +5750,11 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
     null,
   );
 
+  useEffect(() => () => {
+    if (toastTimeoutRef.current !== null) {
+      window.clearTimeout(toastTimeoutRef.current);
+    }
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -5962,6 +5968,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   const lastLightboxTap = useRef(0);
 
   const copy = translations[language];
+  const chromeCopy = getSiteChromeCopy(language);
   const selectedLanguage =
     languageOptions.find((option) => option.code === language) ??
     languageOptions[0];
@@ -6058,8 +6065,14 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
   };
 
   const notify = (message: string) => {
+    if (toastTimeoutRef.current !== null) {
+      window.clearTimeout(toastTimeoutRef.current);
+    }
     setToast(translateVisibleValue(message, language));
-    window.setTimeout(() => setToast(""), 2600);
+    toastTimeoutRef.current = window.setTimeout(() => {
+      setToast("");
+      toastTimeoutRef.current = null;
+    }, 2600);
   };
 
   const answerLessonQuestion = async (
@@ -6115,15 +6128,35 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         notify("Não foi possível registrar a resposta agora.");
         return;
       }
-    } else if (authenticatedUser && hasSupabaseBrowserConfig()) {
-      const { data, error } = await createSupabaseClient().rpc(
-        "record_lesson_question_attempt",
-        { p_question_id: question.id, p_selected_index: selectedIndex },
-      );
-      if (error || !data?.[0]) { lessonQuestionLockRef.current.delete(question.id); notify("Não foi possível registrar a resposta agora."); return; }
-      answeredAt = new Date(data[0].answered_at).getTime();
-      xpAwarded = data[0].xp_awarded;
-      accepted = data[0].newly_answered;
+    } else if (authenticatedUser) {
+      try {
+        const response = await fetch(
+          `/api/lesson-01/questions?language=${encodeURIComponent(language)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ questionId: question.id, selectedIndex }),
+          },
+        );
+        const result = await response.json();
+        if (!response.ok) throw new Error("answer_recording_unavailable");
+        answeredAt = new Date(result.answeredAt).getTime();
+        xpAwarded = result.xpAwarded;
+        accepted = result.newlyAnswered;
+        recordedSelectedIndex = result.selectedIndex;
+        setLessonQuestions((current) => ({
+          review: current.review.map((item) => item.id === question.id
+            ? { ...item, correctIndex: result.correctIndex, explanation: result.explanation }
+            : item),
+          challenge: current.challenge.map((item) => item.id === question.id
+            ? { ...item, correctIndex: result.correctIndex, explanation: result.explanation }
+            : item),
+        }));
+      } catch {
+        lessonQuestionLockRef.current.delete(question.id);
+        notify("Não foi possível registrar a resposta agora.");
+        return;
+      }
     }
     setLessonQuestionAttempts((current) => [
       ...current.filter((item) => item.questionId !== question.id),
@@ -7029,9 +7062,14 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
         }
         completion = result.completion ?? undefined;
       } else {
-        const { data, error } = await supabase.rpc("complete_learning_mission", {
-          p_mission_key: missionKey,
-        });
+        const { data, error } = missionKey === "simulator_used"
+          ? await supabase.rpc("record_simulator_usage", {
+              p_monthly_spend: simulatorSpend,
+              p_points_per_currency: simulatorMultiplier,
+            })
+          : await supabase.rpc("complete_learning_mission", {
+              p_mission_key: missionKey,
+            });
         if (error) throw error;
         completion = (Array.isArray(data) ? data[0] : data) as
           | (MissionCompletion & { newly_completed: boolean })
@@ -7648,23 +7686,23 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
               type="button"
               className="install-app-button"
               onClick={() => setInstallConfirmOpen(true)}
-              aria-label="Instalar aplicativo"
-              title="Instalar aplicativo"
+              aria-label={chromeCopy.installApp}
+              title={chromeCopy.installApp}
             >
               <Icon name="download" size={15} />
-              <span>Instalar app</span>
+              <span>{chromeCopy.installAppShort}</span>
             </button>
           )}
           <button
             type="button"
             className="motion-preference-button"
-            aria-label={animationsEnabled ? "Desativar animações" : "Ativar animações"}
+            aria-label={translateVisibleValue(animationsEnabled ? "Desativar animações" : "Ativar animações", language)}
             aria-pressed={animationsEnabled}
             onClick={toggleAnimations}
-            title={animationsEnabled ? "Desativar animações" : "Ativar animações"}
+            title={translateVisibleValue(animationsEnabled ? "Desativar animações" : "Ativar animações", language)}
           >
             <span aria-hidden="true">✦</span>
-            <span>{animationsEnabled ? "Animações" : "Sem animações"}</span>
+            <span>{translateVisibleValue(animationsEnabled ? "Animações" : "Sem animações", language)}</span>
           </button>
           <Link className="header-course-link" href="/curso">
             Curso <Icon name="arrowRight" size={14} />
@@ -7718,7 +7756,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <button
             type="button"
             className="theme-toggle-button"
-            aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
+            aria-label={translateVisibleValue(theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro", language)}
             aria-pressed={theme === "dark"}
             data-theme={theme}
             onClick={toggleTheme}
@@ -7761,7 +7799,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <Link
               className="profile-chip profile-chip-guest"
               href="/cadastro"
-              aria-label="Entrar ou criar conta"
+              aria-label={chromeCopy.signInOrCreateAccount}
             >
               <span className="profile-avatar">
                 <Icon name="user" size={17} />
@@ -7772,7 +7810,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
           <button
             className="mobile-menu-button"
             onClick={() => setMobileMenuOpen((open) => !open)}
-            aria-label="Abrir menu"
+            aria-label={mobileMenuOpen ? chromeCopy.closeMenu : chromeCopy.openMenu}
           >
             <Icon name={mobileMenuOpen ? "close" : "menu"} size={21} />
           </button>
@@ -7781,7 +7819,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
       {mobileMenuOpen && (
         <div className="mobile-header-menu">
           <button onClick={() => setInstallConfirmOpen(true)} disabled={installing}>
-            <Icon name="download" size={17} /> Instalar aplicativo
+            <Icon name="download" size={17} /> {chromeCopy.installApp}
           </button>
           <button onClick={() => goTo(13)}>
             <Icon name="user" size={17} /> {copy.profile}
@@ -7795,7 +7833,7 @@ export default function LearningSite({ pageIndex }: { pageIndex: number }) {
             <Icon name="globe" size={17} /> {copy.language}
           </button>
           <button onClick={(event) => { toggleTheme(event); setMobileMenuOpen(false); }}>
-            <span aria-hidden="true">✦</span> {theme === "dark" ? "Tema claro" : "Tema escuro"}
+            <span aria-hidden="true">✦</span> {theme === "dark" ? chromeCopy.lightTheme : chromeCopy.darkTheme}
           </button>
         </div>
       )}

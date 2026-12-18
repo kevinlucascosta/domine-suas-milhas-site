@@ -23,11 +23,13 @@ test("a aula só fica concluída depois de todas as questões respondidas", () =
   assert.equal(getCourseLessonProgressState(lesson02, completed, new Set()), "completed");
 });
 
-test("as contagens de questões cobrem as 16 aulas e a Aula 04 mantém 10 questões", () => {
+test("as contagens de questões cobrem as 16 aulas e a Aula 04 mantém seis questões", () => {
   assert.equal(allCourseLessons.length, 16);
   assert.equal(Object.keys(courseLessonQuestionCounts).length, allCourseLessons.length);
   assert.ok(allCourseLessons.every((lesson) => courseLessonQuestionCounts[lesson.number]));
-  assert.equal(courseLessonQuestionCounts[4].review + courseLessonQuestionCounts[4].challenge, 10);
+  assert.equal(courseLessonQuestionCounts[4].review, 3);
+  assert.equal(courseLessonQuestionCounts[4].challenge, 3);
+  assert.equal(courseLessonQuestionCounts[4].review + courseLessonQuestionCounts[4].challenge, 6);
   assert.equal(courseLessonQuestionCounts[2].review + courseLessonQuestionCounts[2].challenge, 20);
   assert.equal(lesson01ReviewQuestions.length, courseLessonQuestionCounts[1].review);
   assert.equal(lesson01ChallengeQuestions.length, courseLessonQuestionCounts[1].challenge);
@@ -41,14 +43,14 @@ test("a Aula 01 também só conclui após as 20 questões", () => {
   assert.equal(getCourseLessonProgressState(foundationLesson01, allAnswers, new Set()), "completed");
 });
 
-test("a Aula 04 não é concluída com quatro respostas, mas é com as dez disponíveis", () => {
+test("a Aula 04 não é concluída com quatro respostas, mas é com as seis disponíveis", () => {
   const fourAnswers = new Set([
     "review-lesson-04-01", "review-lesson-04-02",
     "challenge-lesson-04-01", "challenge-lesson-04-02",
   ]);
   assert.equal(getCourseLessonProgressState(lesson04, fourAnswers, new Set()), "in-progress");
-  const allAnswers = new Set(Array.from({ length: 10 }, (_, index) =>
-    `${index < 5 ? "review" : "challenge"}-lesson-04-${String((index % 5) + 1).padStart(2, "0")}`,
+  const allAnswers = new Set(Array.from({ length: 6 }, (_, index) =>
+    `${index < 3 ? "review" : "challenge"}-lesson-04-${String((index % 3) + 1).padStart(2, "0")}`,
   ));
   assert.equal(getCourseLessonProgressState(lesson04, allAnswers, new Set()), "completed");
 });
