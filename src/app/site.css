@@ -255,3 +255,8 @@ html[data-theme="dark"] .home-enroll {
   background: #1f2937;
   border-color: #475569;
 }
+
+html:not([data-theme="dark"]) .home-access-benefits li span,
+html:not([data-theme="dark"]) .home-access-price-note,
+html:not([data-theme="dark"]) .home-section-heading p,
+html:not([data-theme="dark"]) .home-enroll p { color: #52667A; }

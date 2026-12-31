@@ -357,15 +357,32 @@ html[data-motion="on"] .theme-toggle-cloud { animation: theme-cloud-move 6s ease
 /* Keep the essential account controls visible when the compact header cannot
    fit every desktop control. Language/theme remain available from the menu. */
 @media (max-width: 700px) {
-  .header-inner { min-width: 0; }
+  .header-inner { min-width: 0; gap: 12px; }
+  .brand { min-width: 0; flex: 1 1 0; gap: 8px; }
+  .brand > span:last-child { min-width: 0; }
+  .brand strong, .brand em { overflow-wrap: anywhere; }
   .header-right { min-width: 0; flex-shrink: 0; overflow: visible; gap: 8px; }
   .header-course-link, .install-app-button { display: none; }
-  .header-right .language-wrap { display: block !important; margin-left: 4px; }
-  .header-right .theme-toggle-button { display: inline-flex !important; width: 48px; min-width: 48px; }
+  .header-right .language-wrap { display: block !important; margin-left: 0; }
+  .header-right .theme-toggle-button { display: inline-flex !important; width: 60px; min-width: 60px; }
   .language-trigger { gap: 4px; padding: 8px 7px; font-size: 11px; }
   .language-trigger > svg:first-child { display: none; }
   .profile-chip, .mobile-menu-button { display: flex; flex-shrink: 0; }
   .mobile-menu-button { display: grid; }
+}
+
+@media (max-width: 380px) {
+  .header-inner { padding-inline: 8px; gap: 6px; }
+  .brand { gap: 6px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .brand strong { font-size: 11px; }
+  .brand em { font-size: 7px; letter-spacing: .06em; }
+  .header-right { gap: 2px; }
+  .header-right .language-trigger { gap: 3px; padding-inline: 5px; font-size: 10px; }
+  .header-right .theme-toggle-button { width: 60px; min-width: 60px; }
+  .profile-chip { width: 32px; }
+  .profile-avatar { width: 30px; height: 30px; }
+  .mobile-menu-button { width: 34px; height: 34px; }
 }
 
 /* Student profile setup and secure avatar controls */
@@ -402,9 +419,9 @@ html[data-motion="on"] .theme-toggle-cloud { animation: theme-cloud-move 6s ease
 .logout-btn-setup .logout-btn-text, .logout-btn-setup:hover:not(:disabled) .logout-btn-text, .logout-btn-setup:focus-visible:not(:disabled) .logout-btn-text { position: static; width: auto; opacity: 1; padding-right: 0; }
 
 .logout-confirm-backdrop { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, .62); }
-.logout-confirm-dialog { width: min(420px, 100%); padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 70px rgba(15, 23, 42, .3); }
+.logout-confirm-dialog { width: min(420px, 100%); padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: #FFFFFF; color: var(--ink); box-shadow: 0 24px 70px rgba(15, 23, 42, .3); }
 .logout-confirm-dialog h3 { margin: 8px 0 7px; font-size: 24px; }
-.logout-confirm-dialog p { margin: 0; color: var(--muted); line-height: 1.5; }
+.logout-confirm-dialog p { margin: 0; color: #52667A; line-height: 1.5; }
 .logout-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 html[data-theme="dark"] .logout-confirm-dialog { background: #1F2937; border-color: #475569; color: #F8FAFC; }
 html[data-theme="dark"] .logout-confirm-dialog p { color: #CBD5E1; }
@@ -1315,4 +1332,76 @@ html[data-theme="dark"] .mission-card .xp-pill { color: #F8FAFC; background: #33
 html[data-theme="dark"] .mission-question-progress { color: #CBD5E1; }
 html[data-theme="dark"] .streak-banner .streak-graphic { color: #F8FAFC; background: #334155; }
 html[data-theme="dark"] .streak-banner > svg { color: #F8E9BF; }
+
+/* Shared muted copy needs a solid dialog surface and readable light-theme ink.
+   These light-only overrides keep the dark palette and layout untouched. */
+html:not([data-theme="dark"]) :where(
+  .prototype-chip, .language-menu-title, .profile-chip, .presentation-strip,
+  .strip-controls > span, .strip-controls i, .heading-nav button:not(:last-child),
+  .slide-heading p, .cover-subtitle, .cover-proof,
+  .hero-study-card small, .hero-study-card div > span,
+  .hero-level-card small, .hero-level-card div > span,
+  .concept-intro p, .concept-note, .pillar-card.yellow,
+  .pillar-card p, .auth-heading p, .field-label, .social-button,
+  .payment-intro p, .payment-note, .payment-note b, .payment-option b em,
+  .welcome-copy > p, .welcome-stats span, .mission-reward,
+  .lesson-info p, .course-tip, .course-coming-soon p, .lesson-breadcrumb,
+  .lesson-breadcrumb button, .lesson-content p, .lesson-list-item b,
+  .lesson-list-item small, .lesson-note, .sidebar-title, .tool-note,
+  .tool-tabs button:not(.active), .compare-hero p,
+  .compare-filter button, .compare-filter > span, .rating-cell b,
+  .program-cell small, .quiz-content > p, .quiz-option,
+  .project-intro p, .brief-checklist > div, .coach-card,
+  .coach-card p, .coach-card b, .progress-summary,
+  .language-panel > p, .finish-copy > p, .certificate-large h4,
+  .certificate-large p, .certificate-large-bottom, .finish-signature,
+  .profile-empty p, .profile-setup-copy > p, .profile-avatar-choice p,
+  .favorite-programs > p, .favorite-programs button, .avatar-choice,
+  .password-reset-card > p, .home-link-copy small, .home-video-copy p,
+  .travel-memories-heading p, .travel-memory-next p,
+  .travel-memory-next .small-label, .guardian-authorization,
+  .mission-streak, .brief-status, .profile-email-lock,
+  .concept-enrollment p, .home-section-heading p, .home-enroll p,
+  .home-access-benefits li span, .home-access-price-note
+) { color: #52667A; }
+
+html:not([data-theme="dark"]) :where(
+  .journey-labels, .welcome-card-top > span:first-child, .level-ring small,
+  .level-display p, .stat-card small, .stat-card strong em, .stat-caption,
+  .lesson-footer > span, .filter-button:not(.active),
+  .module-row:not(.locked) .module-number, .video-controls,
+  .lesson-list-item > span, .tool-tabs button:not(.active),
+  .compare-table-head, .brief-grid span, .brief-checklist b,
+  .route-heading, .route-origin small, .route-dest small, .route-foot,
+  .progress-profile p, .level-track-label, .settings-nav button:not(.active),
+  .profile-language-list button > svg, .language-panel-foot,
+  .finish-signature small
+) { color: #52667A; }
+
+html:not([data-theme="dark"]) :where(
+  .module-overview-heading p, .module-completion small,
+  .module-objectives > div > span, .module-objectives p, .pedagogy-caption,
+  .pedagogy-steps > span:not(:hover), .lesson-actions > span,
+  .lesson-outline small, .translated-pdfs p, .legal-updated,
+  .study-price-grid span, .certificate-large-eyebrow,
+  .coverflow-card.position-0 .coverflow-tag,
+  .coverflow-card.position-0 .coverflow-subtitle,
+  .coverflow-card.position-0 .coverflow-file
+) { color: #52667A; }
+
+html:not([data-theme="dark"]) .coverflow-counter i { color: #CBD5E1; }
+
+/* Higher-specificity component rules need explicit light-theme corrections. */
+html:not([data-theme="dark"]) .hero-study-card div > span,
+html:not([data-theme="dark"]) .hero-level-card div > span,
+html:not([data-theme="dark"]) .payment-option b em,
+html:not([data-theme="dark"]) .stat-card strong em {
+  color: #52667A;
+}
+
+html:not([data-theme="dark"]) .pillar-card.navy p,
+html:not([data-theme="dark"]) .pillar-card.mint p {
+  color: #475569;
+}
+html:not([data-theme="dark"]) .pillar-card.yellow { color: #52667A; }
 
