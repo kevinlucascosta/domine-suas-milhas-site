@@ -29,6 +29,11 @@ function createSecurityResponse(request: NextRequest) {
     "frame-src 'none'",
     "upgrade-insecure-requests",
   ].join("; ");
+  // Next.js reads the nonce from the incoming CSP header when it renders
+  // framework and React streaming scripts. Sending it only on the response
+  // leaves those inline scripts without a nonce, so the browser blocks them
+  // and can leave the streamed page stuck on its empty Suspense fallback.
+  requestHeaders.set("Content-Security-Policy", contentSecurityPolicy);
   const createNextResponse = () => {
     const nextResponse = NextResponse.next({ request: { headers: requestHeaders } });
     nextResponse.headers.set("Content-Security-Policy", contentSecurityPolicy);
